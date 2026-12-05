@@ -1,0 +1,19 @@
+# SHACL phase 2. An enumeration typedef's NodeShape: sh:in of its enum individuals, in order.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?shape sh:in ?head . ?cell rdf:first ?v ; rdf:rest ?rest . }
+WHERE {
+  ?td a ys:Typedef ; ys:topLevel true ; ys:definedIn ?mod ; ys:name ?name ; ys:type ?t .
+  ?t ys:arg "enumeration" .
+  { SELECT ?t (COUNT(?x) AS ?n) WHERE { ?t ys:enum ?x } GROUP BY ?t HAVING (COUNT(?x) > 0) }
+  ?t ys:enum ?e . ?e ys:name ?en ; ys:index ?i .
+  BIND(IRI(CONCAT(STR(?base), "typedef/", ?mod, "/", ?name)) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), "types/", ?mod, "/", ?name, "/", ?en)) AS ?v)
+  BIND(CONCAT("urn:yang4owl:bnode:in:", STR(?shape), ":") AS ?k)
+  BIND(IRI(CONCAT(?k, STR(?i))) AS ?cell)
+  BIND(IF(?i + 1 < ?n, IRI(CONCAT(?k, STR(?i + 1))), rdf:nil) AS ?rest)
+  BIND(IF(?i = 0, ?cell, ?none) AS ?head)
+}

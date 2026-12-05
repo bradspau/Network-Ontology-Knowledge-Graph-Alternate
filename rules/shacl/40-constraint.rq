@@ -1,0 +1,26 @@
+# SHACL phase 4. A type use constrained on a shape (yang4owl.py _add_type_constraints; unions: 30-union.rq,
+# enumerations: 41-constraint-in.rq): an identityref with a base -> sh:class of the base identity; a typedef
+# -> sh:node to its NodeShape (unless it is an enumeration inside a union) plus the use's own
+# restrictions; a built-in type -> its datatype (sh:nodeKind sh:Literal for rdfs:Literal) plus its own
+# restrictions.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?s sh:class ?cls ; sh:nodeKind ?kind ; sh:node ?node ; sh:datatype ?dt ; ys:facets ?facets . }
+WHERE {
+  ?s ?how ?t . FILTER(?how IN (ys:constrain, ys:constrainIn))
+  ?t ys:arg ?arg ; ys:dt ?d .
+  FILTER(?arg NOT IN ("union", "enumeration"))
+  OPTIONAL { ?t ys:typedef ?td . ?td ys:module ?tm ; ys:name ?tn ; ys:type/ys:arg ?tdArg . }
+  OPTIONAL { FILTER(?arg = "identityref") ?t ys:baseModule ?bm ; ys:baseName ?bn . }
+  BIND(?arg != "identityref" && BOUND(?tn) AS ?isTypedef)
+  BIND(?arg != "identityref" && !BOUND(?tn) AS ?isBuiltin)
+  BIND(IF(BOUND(?bn), IRI(CONCAT(STR(?base), "identity/", ?bm, "/", ?bn)), ?none) AS ?cls)
+  BIND(IF(BOUND(?bn), sh:IRI, IF(?isBuiltin && ?d = rdfs:Literal, sh:Literal, ?none)) AS ?kind)
+  BIND(IF(?isTypedef && !(?how = ys:constrainIn && ?tdArg = "enumeration"),
+          IRI(CONCAT(STR(?base), "typedef/", ?tm, "/", ?tn)), ?none) AS ?node)
+  BIND(IF(?isBuiltin && ?d != rdfs:Literal, ?d, ?none) AS ?dt)
+  OPTIONAL { FILTER(?arg != "identityref") ?t ys:ownFacets ?facets }
+}

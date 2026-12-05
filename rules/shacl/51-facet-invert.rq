@@ -1,0 +1,10 @@
+# SHACL phase 5. An invert-match pattern (9.4.6): the value must not match it (sh:not).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?s sh:not ?neg . ?neg sh:pattern ?pattern . }
+WHERE {
+  ?s ys:facets ?f . ?f ys:invertPattern ?p .
+  BIND(CONCAT("^(?:", ?p, ")$") AS ?pattern)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:not:", STR(?s), ":", ENCODE_FOR_URI(?p))) AS ?neg)
+}

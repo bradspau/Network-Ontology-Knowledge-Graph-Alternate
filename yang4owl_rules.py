@@ -30,7 +30,7 @@ from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
 from rdflib.plugins.sparql.operators import register_custom_function
 
-from yang4owl import YANGToOWL, extract_module_name, stage_yang_root
+from yang4owl import YANGToOWL, YangFacets, extract_module_name, stage_yang_root
 
 YS = Namespace("urn:yang4owl:schema#")
 RULES = Path(__file__).resolve().parent / "rules"
@@ -158,6 +158,7 @@ class YangSchemaGraphBuilder:
             g.add((tn, RDF.type, YS.Typedef))
             g.add((tn, YS.topLevel, Literal(True)))
             g.add((tn, YS.module, Literal(mod)))
+            g.add((tn, YS.definedIn, Literal(mod)))   # the module or submodule whose file holds it
             g.add((tn, YS.name, Literal(td.arg)))
             t = td.search_one("type")
             if t is not None:
@@ -245,6 +246,8 @@ class YangSchemaGraphBuilder:
             return n
         g.add((n, RDF.type, YS.TypeUse))
         g.add((n, YS.arg, Literal(t.arg)))
+        g.add((n, YS.fullFacets, self._facets(t, False)))
+        g.add((n, YS.ownFacets, self._facets(t, True)))
         g.add((n, YS.module, Literal(self.conv._get_typedef_module(t))))
         td = getattr(t, "i_typedef", None)
         if td is None and t.arg not in self.conv.YANG_BUILTINS:
@@ -265,8 +268,10 @@ class YangSchemaGraphBuilder:
                 tt = td.search_one("type")
                 if tt is not None:
                     g.add((tn, YS.type, self._type_use(tt)))
-        for m in t.search("type"):
-            g.add((n, YS.member, self._type_use(m)))
+        for i, m in enumerate(t.search("type")):
+            mn = self._type_use(m)
+            g.add((n, YS.member, mn))
+            g.add((mn, YS.memberIndex, Literal(i)))
         b = t.search_one("base")
         if b is not None:
             ident = getattr(b, "i_identity", None)
@@ -289,6 +294,88 @@ class YangSchemaGraphBuilder:
                 if d is not None and d.arg:
                     g.add((en, YS.description, Literal(d.arg)))
         return n
+
+    def _facets(self, t: Any, own_only: bool) -> BNode:
+        """The restrictions a value of type t must meet (yang4owl.py _add_facets, as YANG facts): range and
+        length intervals intersected along the typedef chain (ys:interval: facet, index, lo, hi; a length bound
+        equal to the natural one is left out), patterns (ys:pattern, ys:invertPattern: as written, plus the
+        ones decimal64 fraction-digits, binary length and bits imply), error-message / error-app-tag
+        annotations and bit positions. own_only: the statement's own restrictions (a typedef's are reached
+        through sh:node)."""
+        g = self.graph
+        conv = self.conv
+        fn = BNode()
+        chain = conv._type_chain(t)
+        builtin = getattr(chain[-1], "arg", None) if chain else None
+        if builtin not in conv.YANG_BUILTINS:
+            builtin = None
+        levels = chain[:1] if own_only else chain
+        full = not own_only or len(chain) == 1
+        fd = None
+        for x in chain:
+            f = x.search_one("fraction-digits")
+            if f is not None:
+                fd = int(f.arg)
+        bounds = YangFacets.value_bounds(builtin, fd) if builtin else None
+
+        def effective(keyword: str, natural: Any, decimal: bool) -> Any:
+            ivs = None
+            for x in levels:
+                r = x.search_one(keyword)
+                if r is None:
+                    continue
+                try:
+                    level = YangFacets.parse_intervals(r.arg, natural, decimal)
+                except (ValueError, ArithmeticError):
+                    continue
+                ivs = level if ivs is None else YangFacets.intersect(ivs, level)
+            return ivs
+
+        def intervals(kind: str, ivs: Any, natural: Any) -> None:
+            for i, (lo, hi) in enumerate(ivs):
+                iv = BNode()
+                g.add((fn, YS.interval, iv))
+                g.add((iv, YS.facet, Literal(kind)))
+                g.add((iv, YS["index"], Literal(i)))
+                if natural is None or lo != natural[0]:
+                    g.add((iv, YS.lo, Literal(lo)))
+                if natural is None or hi != natural[1]:
+                    g.add((iv, YS.hi, Literal(hi)))
+        rng = effective("range", bounds, builtin == "decimal64")
+        if builtin == "decimal64" and bounds and full:
+            intervals("range", YangFacets.intersect(rng or [bounds], [bounds]), None)
+        elif rng:
+            intervals("range", rng, None)
+        lng = effective("length", YangFacets.LENGTH_BOUNDS, False)
+        if lng:
+            if builtin == "binary":
+                g.add((fn, YS.pattern, Literal(YangFacets.binary_length_pattern(lng))))
+            else:
+                intervals("length", lng, YangFacets.LENGTH_BOUNDS)
+        for x in levels:
+            for pat in x.search("pattern"):
+                mod = pat.search_one("modifier")
+                g.add((fn, YS.invertPattern if mod is not None and mod.arg == "invert-match" else YS.pattern,
+                       Literal(pat.arg)))
+        if builtin == "decimal64" and fd and full:
+            g.add((fn, YS.pattern, Literal(YangFacets.fraction_digits_pattern(fd))))
+        for x in levels:
+            for r in [y for kw in ("range", "length", "pattern") for y in x.search(kw)]:
+                for kw, pred in (("error-message", YS.errorMessage), ("error-app-tag", YS.errorAppTag)):
+                    e = r.search_one(kw)
+                    if e is not None:
+                        g.add((fn, pred, Literal(f"{r.keyword} {r.arg}: {e.arg}")))
+        if builtin == "bits":
+            positions = conv._bit_positions(chain)
+            for x in levels:
+                names = [b.arg for b in x.search("bit")]
+                if names:
+                    for nm in names:
+                        g.add((fn, YS.bitPosition, Literal(f"{nm} {positions.get(nm)}")))
+                    g.add((fn, YS.pattern, Literal(YangFacets.bits_pattern(names))))
+                    g.add((fn, YS.invertPattern, Literal(YangFacets.bits_duplicate_pattern())))
+                    break
+        return fn
 
     def _landing_uses(self, node: Any) -> List[Any]:
         """The uses whose nodes land on a container / list class: written in it or in a choice / case below

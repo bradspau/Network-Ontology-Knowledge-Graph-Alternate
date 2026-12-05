@@ -1,0 +1,16 @@
+# SHACL phase 5. One range / length interval: its bounds on the shape (sh:minInclusive / sh:maxInclusive,
+# sh:minLength / sh:maxLength).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?s ?loP ?lo ; ?hiP ?hi . }
+WHERE {
+  { SELECT ?f ?facet (COUNT(?x) AS ?n) WHERE { ?f ys:interval ?x . ?x ys:facet ?facet }
+    GROUP BY ?f ?facet HAVING (COUNT(?x) > 0) }
+  FILTER(?n = 1)
+  ?s ys:facets ?f . ?f ys:interval ?iv . ?iv ys:facet ?facet .
+  OPTIONAL { ?iv ys:lo ?lo }
+  OPTIONAL { ?iv ys:hi ?hi }
+  BIND(IF(?facet = "range", sh:minInclusive, sh:minLength) AS ?loP)
+  BIND(IF(?facet = "range", sh:maxInclusive, sh:maxLength) AS ?hiP)
+}

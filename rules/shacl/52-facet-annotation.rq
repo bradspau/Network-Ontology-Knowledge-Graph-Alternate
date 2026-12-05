@@ -1,0 +1,11 @@
+# SHACL phase 5. error-message / error-app-tag of a restriction (7.5.4) and bit positions (9.7.4.2), recorded
+# on the shape (ex:errorMessage, ex:errorAppTag, ex:bitPosition).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?s ?p ?v }
+WHERE {
+  VALUES (?y ?local) { (ys:errorMessage "errorMessage") (ys:errorAppTag "errorAppTag") (ys:bitPosition "bitPosition") }
+  ?s ys:facets ?f . ?f ?y ?v .
+  BIND(IRI(CONCAT(STR(?base), ?local)) AS ?p)
+}

@@ -48,7 +48,7 @@ def shape_statements(g: rdflib.Graph):
     """Per named subject of a SHACL graph, its statements with blank-node objects expanded recursively (the
     shapes' blank nodes have no names to compare by)."""
     def canon(n, depth=0):
-        if isinstance(n, BNode) and depth < 16:
+        if isinstance(n, BNode) and depth < 256:
             return "[" + "; ".join(sorted(f"{p} {canon(o, depth + 1)}" for p, o in g.predicate_objects(n))) + "]"
         return n.n3()
     out = collections.defaultdict(collections.Counter)
@@ -59,7 +59,9 @@ def shape_statements(g: rdflib.Graph):
 
 
 def shacl_diff(python: rdflib.Graph, rules: rdflib.Graph):
-    """(statements only in python, statements only in rules), per named subject."""
+    """(statements only in python, statements only in rules), per named subject. The rule output is compared
+    as the CLI writes it (Turtle: an xsd:decimal 0 is written 0.0)."""
+    rules = rdflib.Graph().parse(data=rules.serialize(format="turtle"), format="turtle")
     a, b = shape_statements(python), shape_statements(rules)
     missing, extra = {}, {}
     for s in set(a) | set(b):

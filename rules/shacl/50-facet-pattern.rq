@@ -1,0 +1,11 @@
+# SHACL phase 5. The restrictions of a type (ys:facets on a shape) as SHACL, 30-34. Patterns: YANG patterns
+# match the whole value, sh:pattern any substring, so they are anchored (the non-capturing group keeps a
+# top-level alternation inside the anchors).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?s sh:pattern ?pattern }
+WHERE {
+  ?s ys:facets ?f . ?f ys:pattern ?p .
+  BIND(CONCAT("^(?:", ?p, ")$") AS ?pattern)
+}

@@ -1,0 +1,24 @@
+# SHACL phase 5. Several range / length intervals: sh:or with one member per interval, in order.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT {
+  ?s sh:or ?head .
+  ?cell rdf:first ?member ; rdf:rest ?rest .
+  ?member ?loP ?lo ; ?hiP ?hi .
+}
+WHERE {
+  { SELECT ?f ?facet (COUNT(?x) AS ?n) WHERE { ?f ys:interval ?x . ?x ys:facet ?facet }
+    GROUP BY ?f ?facet HAVING (COUNT(?x) > 0) }
+  FILTER(?n > 1)
+  ?s ys:facets ?f . ?f ys:interval ?iv . ?iv ys:facet ?facet ; ys:index ?i .
+  OPTIONAL { ?iv ys:lo ?lo }
+  OPTIONAL { ?iv ys:hi ?hi }
+  BIND(IF(?facet = "range", sh:minInclusive, sh:minLength) AS ?loP)
+  BIND(IF(?facet = "range", sh:maxInclusive, sh:maxLength) AS ?hiP)
+  BIND(CONCAT("urn:yang4owl:bnode:or:", STR(?s), ":", ?facet, ":") AS ?cellKey)
+  BIND(IRI(CONCAT(?cellKey, STR(?i))) AS ?cell)
+  BIND(IRI(CONCAT(?cellKey, STR(?i), ":member")) AS ?member)
+  BIND(IF(?i + 1 < ?n, IRI(CONCAT(?cellKey, STR(?i + 1))), rdf:nil) AS ?rest)
+  BIND(IF(?i = 0, ?cell, ?none) AS ?head)
+}

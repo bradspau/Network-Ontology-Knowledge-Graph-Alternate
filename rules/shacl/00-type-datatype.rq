@@ -1,0 +1,16 @@
+# SHACL phase 0. The datatype of a type use: that of the first step on its typedef chain that maps to one
+# (rules/05-type-xsd.rq), else xsd:string (yang4owl.py TypeResolver.resolve_type).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?t ys:dt ?dt }
+WHERE {
+  ?t a ys:TypeUse .
+  OPTIONAL {
+    ?t (ys:typedef/ys:type)* ?s . ?s ys:xsd ?x .
+    FILTER NOT EXISTS { ?t (ys:typedef/ys:type)* ?e . ?e ys:xsd ?y . ?e (ys:typedef/ys:type)+ ?s . }
+  }
+  BIND(COALESCE(?x, xsd:string) AS ?dt)
+}

@@ -2,7 +2,9 @@
 # shared by name; their constraints are per class): the leaf's datatype (sh:datatype; sh:nodeKind
 # sh:Literal for rdfs:Literal) or class (identity base, enumeration class: sh:class, IRI values), at most one
 # value for a leaf, max-elements for a leaf-list, its units (ex:unit), if-features, extension statements and
-# ordered-by user. Leafrefs get their shape from rules/shacl/30-leafref.rq; unions from the union rules.
+# ordered-by user; the restrictions of its type along the typedef chain (ys:facets, rules/shacl/50-54).
+# A union's members are constrained through ys:constrain (rules/shacl/30-union.rq). Leafrefs get their
+# shape from the leafref rule.
 PREFIX ys:   <urn:yang4owl:schema#>
 PREFIX sh:   <http://www.w3.org/ns/shacl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -10,7 +12,7 @@ PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
 CONSTRUCT {
   ?shape sh:property ?ps .
   ?ps a sh:PropertyShape ; sh:path ?prop ; sh:datatype ?dt ; sh:class ?cls ; sh:nodeKind ?kind ;
-      sh:maxCount ?max ; ?unitP ?unit ; ?iffP ?iff ; ?extP ?ext ; ?obP ?ob .
+      sh:maxCount ?max ; ?unitP ?unit ; ?iffP ?iff ; ?extP ?ext ; ?obP ?ob ; ys:facets ?facets ; ys:constrain ?union .
 }
 WHERE {
   ?n ys:keyword ?kw ; ys:propName ?pn ; ys:valueShape ?sh ; ys:dataParent/ys:classPath ?pp .
@@ -19,6 +21,8 @@ WHERE {
   BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
   BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape.", ?pn)) AS ?ps)
   OPTIONAL { ?n ys:leafRange ?r }
+  OPTIONAL { FILTER(?sh NOT IN ("union", "identity-union")) ?n ys:type/ys:fullFacets ?facets }
+  OPTIONAL { FILTER(?sh IN ("union", "identity-union")) ?n ys:resolved ?union }
   BIND(IF(BOUND(?r) && STRSTARTS(STR(?r), STR(xsd:)), ?r, ?none) AS ?dt)
   BIND(IF(BOUND(?r) && ?r = rdfs:Literal, sh:Literal, IF(BOUND(?r) && !STRSTARTS(STR(?r), STR(xsd:)), sh:IRI, ?none)) AS ?kind)
   BIND(IF(BOUND(?r) && ?r != rdfs:Literal && !STRSTARTS(STR(?r), STR(xsd:)), ?r, ?none) AS ?cls)

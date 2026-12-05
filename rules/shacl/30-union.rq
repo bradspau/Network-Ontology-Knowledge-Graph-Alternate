@@ -1,0 +1,18 @@
+# SHACL phase 3. A union (9.12): a value need only match one member, so sh:or of one shape per member
+# type, each constrained as a union member (ys:constrainIn: 40-constraint.rq).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?s sh:or ?head . ?cell rdf:first ?member ; rdf:rest ?rest . ?member ys:constrainIn ?m . }
+WHERE {
+  ?s ys:constrain ?t . ?t ys:arg "union" .
+  { SELECT ?t (COUNT(?x) AS ?n) WHERE { ?t ys:member ?x } GROUP BY ?t HAVING (COUNT(?x) > 0) }
+  ?t ys:member ?m . ?m ys:memberIndex ?i .
+  BIND(CONCAT("urn:yang4owl:bnode:or:", STR(?s), ":") AS ?k)
+  BIND(IRI(CONCAT(?k, STR(?i))) AS ?cell)
+  BIND(IRI(CONCAT(?k, STR(?i), ":member")) AS ?member)
+  BIND(IF(?i + 1 < ?n, IRI(CONCAT(?k, STR(?i + 1))), rdf:nil) AS ?rest)
+  BIND(IF(?i = 0, ?cell, ?none) AS ?head)
+}

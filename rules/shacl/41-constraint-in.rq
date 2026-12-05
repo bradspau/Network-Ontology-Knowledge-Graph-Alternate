@@ -1,0 +1,20 @@
+# SHACL phase 4. An enumeration constrained on a shape (inside a union, or an enumeration typedef inside a
+# union): the value is a plain literal, one of the enum names (sh:in, in order).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?s sh:in ?head . ?cell rdf:first ?v ; rdf:rest ?rest . }
+WHERE {
+  ?s ?how ?t . FILTER(?how IN (ys:constrain, ys:constrainIn))
+  { ?t ys:arg "enumeration" BIND(?t AS ?e0) }
+  UNION
+  { FILTER(?how = ys:constrainIn) ?t ys:typedef/ys:type ?e0 . ?e0 ys:arg "enumeration" . }
+  { SELECT ?e0 (COUNT(?x) AS ?n) WHERE { ?e0 ys:enum ?x } GROUP BY ?e0 HAVING (COUNT(?x) > 0) }
+  ?e0 ys:enum ?e . ?e ys:name ?v ; ys:index ?i .
+  BIND(CONCAT("urn:yang4owl:bnode:in:", STR(?s), ":") AS ?k)
+  BIND(IRI(CONCAT(?k, STR(?i))) AS ?cell)
+  BIND(IF(?i + 1 < ?n, IRI(CONCAT(?k, STR(?i + 1))), rdf:nil) AS ?rest)
+  BIND(IF(?i = 0, ?cell, ?none) AS ?head)
+}

@@ -1,0 +1,25 @@
+# SHACL phase 2. A NodeShape per top-level typedef, typedef/<module>/<name> (union members reach it through
+# sh:node): an enumeration typedef's values are its enum individuals (sh:class, sh:in: 22-typedef-enum.rq);
+# a union or identityref typedef is constrained like a type use (ys:constrain); any other gets the datatype
+# its chain resolves to and the restrictions of the whole chain.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?shape a sh:NodeShape ; rdfs:label ?name ; sh:class ?cls ; sh:nodeKind ?kind ; sh:datatype ?dt ;
+      ys:constrain ?c ; ys:facets ?facets .
+}
+WHERE {
+  ?td a ys:Typedef ; ys:topLevel true ; ys:definedIn ?mod ; ys:name ?name ; ys:type ?t .
+  ?t ys:arg ?arg ; ys:dt ?d .
+  BIND(IRI(CONCAT(STR(?base), "typedef/", ?mod, "/", ?name)) AS ?shape)
+  BIND(?arg = "enumeration" AS ?enum)
+  BIND(?arg IN ("union", "identityref") AS ?constrained)
+  BIND(IF(?enum, IRI(CONCAT(STR(?base), "types/", ?mod, "/", ?name)), ?none) AS ?cls)
+  BIND(IF(?enum, sh:IRI, IF(!?constrained && ?d = rdfs:Literal, sh:Literal, ?none)) AS ?kind)
+  BIND(IF(!?enum && !?constrained && ?d != rdfs:Literal, ?d, ?none) AS ?dt)
+  BIND(IF(?constrained, ?t, ?none) AS ?c)
+  OPTIONAL { FILTER(!?enum && !?constrained) ?t ys:fullFacets ?facets }
+}
