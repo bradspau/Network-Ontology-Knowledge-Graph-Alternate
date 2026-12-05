@@ -6,7 +6,7 @@ import sys
 import pytest
 import rdflib
 
-from conftest import OUTPUTS, run_converter
+from conftest import ARCHIVED_TOP, OUTPUTS, run_converter
 from helpers import BASE_URI, EX, REPO
 
 sys.path.insert(0, str(REPO))
@@ -61,8 +61,18 @@ def test_rules_match_committed_conversions(generated, name):
 FIXTURE_RUNS = [
     ["--only", "structure-test.yang"],
     ["--only", "misc-test.yang"],
+    ["--only", "facets-test.yang"],
+    ["--only", "xpath-test.yang"],
+    ["--only", "unit-test.yang"],
+    ["--only", "mw-test.yang"],
+    ["--only", "rev-mismatch.yang"],
     ["--only", "dev-dev.yang"],
+    ["--only", "dev-target.yang"],
+    ["--only", "feature-test.yang"],
     ["--only", "feature-test.yang", "--features", "feature-test:fast"],
+    ["--only", "feature-test.yang", "--features", "feature-test:turbo"],
+    ["--only", "feature-test.yang", "--features", "feature-test:fast,turbo"],
+    ["--only", "feature-test.yang", "--features", "feature-test:"],
 ]
 
 
@@ -72,3 +82,8 @@ def test_rules_match_fixture_conversions(fixture_root, tmp_path, args):
     layer, only, modules, features = _args(args)
     rules, _ = build_from_root(str(fixture_root), layer, only, modules, BASE_URI, features)
     assert_same(rdflib.Graph().parse(ttl), rules)
+
+
+def test_rules_match_archived_vpn_models(archived, archived_root):
+    rules, _ = build_from_root(str(archived_root), None, list(ARCHIVED_TOP), ARCHIVED_TOP[0], BASE_URI)
+    assert_same(archived[0], rules)

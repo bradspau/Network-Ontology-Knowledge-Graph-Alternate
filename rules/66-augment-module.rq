@@ -1,0 +1,13 @@
+# Phase 6. A module whose augments added nodes is declared an ontology (the target of rdfs:isDefinedBy /
+# prov:wasAttributedTo on what it added).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?m a owl:Ontology ; rdfs:label ?mod . }
+WHERE {
+  { SELECT DISTINCT ?mod WHERE { ?n ys:augmentModule ?mod } }
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?m)
+}

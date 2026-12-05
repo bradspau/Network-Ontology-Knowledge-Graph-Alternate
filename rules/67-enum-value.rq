@@ -1,0 +1,22 @@
+# Phase 6. One individual per enum of an enumeration class (rules/61-enum.rq), at <class>/<enum>: label,
+# ex:enumValue (explicit 'value', else assigned as in 9.6.4.2) and description.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?ind a owl:NamedIndividual, ?cls ; rdfs:label ?en ; ?valueP ?value ; rdfs:comment ?ed . }
+WHERE {
+  {
+    ?td a ys:Typedef ; ys:topLevel true ; ys:module ?mod ; ys:name ?clsName ; ys:type ?t .
+    ?t ys:arg "enumeration" .
+  } UNION {
+    ?n ys:valueShape "enumeration" ; ys:resolved ?t ; ys:name ?clsName .
+    ?t ys:module ?mod .
+  }
+  ?t ys:enum ?e . ?e ys:name ?en ; ys:value ?v .
+  OPTIONAL { ?e ys:description ?ed }
+  BIND(IRI(CONCAT(STR(?base), "types/", ?mod, "/", ?clsName)) AS ?cls)
+  BIND(IRI(CONCAT(STR(?base), "types/", ?mod, "/", ?clsName, "/", ?en)) AS ?ind)
+  BIND(IRI(CONCAT(STR(?base), "enumValue")) AS ?valueP)
+  BIND(STRDT(STR(?v), xsd:integer) AS ?value)
+}

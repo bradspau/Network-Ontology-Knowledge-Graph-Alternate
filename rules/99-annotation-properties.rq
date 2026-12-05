@@ -1,0 +1,31 @@
+# Phase 9. The converter's own metadata terms that the TBox uses are declared owl:AnnotationProperty
+# (OWL 2 DL needs every property declared; they describe schema terms, they are not data).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?p a owl:AnnotationProperty ; rdfs:label ?local ; rdfs:comment ?comment . }
+WHERE {
+  VALUES (?local ?comment) {
+    ("unit" "YANG units of the leaf (only when all leaves sharing the property agree; per class see the SHACL property shape).")
+    ("isStateData" "YANG config false: state data (on classes per path; on a shared leaf property only if every leaf using it is state).")
+    ("isInstanceIdentifier" "The YANG leaf is an instance-identifier.")
+    ("yangPayload" "Name of a top-level node in the payload (input/output/notification content) of a YANG rpc or notification.")
+    ("orderedBy" "YANG ordered-by user: the order of list entries / leaf-list values is significant (RFC 7950 7.7.7); RDF keeps no order.")
+    ("operationOf" "The data class a YANG action or nested notification is defined on (RFC 7950 7.15, 7.16).")
+    ("yangExtension" "A YANG extension statement on the node: 'module:extension argument' (RFC 7950 7.19).")
+    ("extensionArgument" "Name of the argument of a YANG extension.")
+    ("yangVersion" "yang-version of the module (RFC 7950 7.1.2).")
+    ("yangNamespace" "XML namespace of the module (RFC 7950 7.1.3).")
+    ("yangPrefix" "Prefix of the module (RFC 7950 7.1.4).")
+    ("importsModule" "A module imported by the module (RFC 7950 7.1.5).")
+    ("includesSubmodule" "A submodule of the module, whose definitions are converted as the module's (RFC 7950 7.2).")
+    ("ifFeature" "YANG if-feature expression the node (class, SHACL property shape or identity) depends on; with --features, nodes whose expression is false are not converted.")
+    ("featureSupported" "Whether a YANG feature is supported in this conversion (--features; a feature's own if-features must hold).")
+    ("enumValue" "YANG enum value of an enumeration individual (explicit 'value', else assigned as in RFC 7950 9.6.4.2); used by XPath enum-value().")
+  }
+  BIND(IRI(CONCAT(STR(?base), ?local)) AS ?p)
+  FILTER EXISTS { ?s ?p ?o }
+}

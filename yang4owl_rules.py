@@ -8,8 +8,9 @@ from declarative rules instead:
      facts (not RDFS), one node per schema node, with the facts a mapping needs (keyword, name, parent and
      nearest container / list, class path, provenance path, effective config, description, status, when,
      if-feature, ordered-by, the module of the augment that added it, the groupings whose nodes it
-     receives; for leaves the type chain as pyang resolved it, units and the leafref target's class), and
-     one node per grouping. Vocabulary: ys:.
+     receives; for leaves the type chain as pyang resolved it, units and the leafref target's class), one
+     node per grouping, and the module-level definitions (modules, extensions, features, identities,
+     top-level typedefs with their enums, rpcs / notifications / actions). Vocabulary: ys:.
   2. The SPARQL rules in rules/ run over that graph (rdflib) in phases (see run_rules): CONSTRUCT rules
      (*.rq) and the pragmatics overlay as a SPARQL Update (rules/80-pragmatics.ru, left out with --raw).
 
@@ -37,51 +38,9 @@ RULES = Path(__file__).resolve().parent / "rules"
 YSF = Namespace("urn:yang4owl:function#")
 
 # What the rules cover, as a query over a yang4owl.py TBox (?base: the ontology namespace): tests/test_rules.py
-# checks that the rules produce exactly these triples. Each slice widens it.
+# checks that the rules produce exactly these triples. Since slice 4: the whole TBox.
 COVERAGE = """
-PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-PREFIX owl:  <http://www.w3.org/2002/07/owl#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?s ?p ?o WHERE {
-  {   # slice 1: container / list classes; slice 2: their grouping links; links to shared superclasses
-    ?s prov:wasDerivedFrom ?pv FILTER(REGEX(STR(?pv), "[?](container|list)$"))
-    ?s ?p ?o
-    FILTER(?p IN (rdfs:label, rdfs:comment, prov:wasDerivedFrom, rdfs:isDefinedBy, prov:wasAttributedTo,
-                  owl:deprecated, IRI(CONCAT(STR(?base), "isStateData")), IRI(CONCAT(STR(?base), "ifFeature")),
-                  IRI(CONCAT(STR(?base), "orderedBy")))
-           || (?p = rdf:type && ?o = owl:Class)
-           || (?p = rdfs:subClassOf && STRSTARTS(STR(?o), CONCAT(STR(?base), "grouping/"))))
-  } UNION {   # slice 2: grouping classes
-    ?s a owl:Class FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "grouping/")))
-    ?s ?p ?o
-  } UNION {   # slice 2: containment properties <parent>/has<Child>, list properties has_<list>
-    { ?s rdfs:comment "Containment relation" }
-    UNION { ?s a owl:ObjectProperty FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "has_"))) }
-    ?s ?p ?o
-  } UNION {   # slice 3: leaf / leaf-list / anydata properties
-    ?s prov:wasDerivedFrom ?lpv FILTER(REGEX(STR(?lpv), "[?](leaf|leaf-list|anydata|anyxml)$"))
-    ?s ?p ?o
-  } UNION {   # slice 3: the pragmatics overlay's properties (rules/80-pragmatics.ru)
-    VALUES ?local { "logicallyConnectedTo" "rank" "device-ref" "ne-ref" "component-ref" "hasUpstreamDevice" "hasDownstreamDevice"
-                    "viaCable" "cableRole" "rolePriority" }
-    BIND(IRI(CONCAT(STR(?base), ?local)) AS ?s)
-    ?s ?p ?o
-  } UNION {   # slice 3: the overlay's cable roles (their links to YANG identities come with the identities)
-    VALUES ?role { "internal-cable" "drop-cable" "access-cable" "branch-cable" "aggregation-cable"
-                   "distribution-cable" "trunk-cable" }
-    BIND(IRI(CONCAT(STR(?base), "identity/ietf-nwi-passive-inventory/", ?role)) AS ?s)
-    ?s ?p ?o
-    FILTER(?p IN (rdfs:label, rdfs:comment, IRI(CONCAT(STR(?base), "rolePriority")))
-           || (?p = rdf:type && ?o IN (owl:Class, owl:NamedIndividual)))
-  } UNION {   # slices 2-3: generated shared domain / range classes and the classes they generalise
-    { ?s a owl:Class FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "shared-domain/"))
-                            || STRSTARTS(STR(?s), CONCAT(STR(?base), "shared-range/"))) ?s ?p ?o }
-    UNION { ?s rdfs:subClassOf ?o . BIND(rdfs:subClassOf AS ?p)
-            FILTER(STRSTARTS(STR(?o), CONCAT(STR(?base), "shared-domain/"))
-                   || STRSTARTS(STR(?o), CONCAT(STR(?base), "shared-range/"))) }
-  }
-}
+SELECT ?s ?p ?o WHERE { ?s ?p ?o }
 """
 
 
@@ -109,6 +68,7 @@ class YangSchemaGraphBuilder:
         self.conv.resolver.load_all_modules([main_module])
         self.conv._register_submodules()
         self.conv._validate_schema()
+        self.conv._register_all_typedefs()
         self.graph = Graph()
         self.graph.bind("ys", YS)
         self._ids: Dict[int, BNode] = {}
@@ -123,9 +83,130 @@ class YangSchemaGraphBuilder:
                 if d is not None and d.arg:
                     self.graph.set((n, YS.description, Literal(d.arg)))
         for key, m in sorted(self.conv.resolver.modules.items()):
+            self._module_facts(key, m)
+        for key, m in sorted(self.conv.resolver.modules.items()):
             if m.keyword == "module":
                 self._walk(m, None, None)
         return self.graph
+
+    def _module_facts(self, key: str, m: Any) -> None:
+        """The module-level definitions of a module or submodule (a submodule's count as its module's, 7.2):
+        the module itself (version, revision, namespace, prefix, imports, extensions), its features
+        (ys:supported: the converter's --features closure), identities with their bases, top-level typedefs
+        (with their types, so enumerations carry their enums) and rpcs / notifications."""
+        g = self.graph
+        mod = extract_module_name(key)
+        mn = self._node(m)
+        g.add((mn, RDF.type, YS.Module))
+        g.add((mn, YS.name, Literal(mod)))
+        g.add((mn, YS.keyword, Literal(m.keyword)))
+        g.add((mn, YS.arg, Literal(m.arg)))
+        if m.keyword == "module":
+            yv = m.search_one("yang-version")
+            g.add((mn, YS.yangVersion, Literal(yv.arg if yv is not None else "1")))
+            rev = self.conv._latest_revision(m)
+            if rev:
+                g.add((mn, YS.revision, Literal(rev)))
+            for kw, pred in (("namespace", YS.namespace), ("prefix", YS.prefix), ("description", YS.description)):
+                x = m.search_one(kw)
+                if x is not None and x.arg:
+                    g.add((mn, pred, Literal(x.arg)))
+        for imp in m.search("import"):
+            g.add((mn, YS.imports, Literal(extract_module_name(imp.arg))))
+        for ext in m.search("extension"):
+            en = self._node(ext)
+            g.add((en, RDF.type, YS.Extension))
+            g.add((en, YS.module, Literal(mod)))
+            g.add((en, YS.name, Literal(ext.arg)))
+            a = ext.search_one("argument")
+            if a is not None:
+                g.add((en, YS.argument, Literal(a.arg)))
+            d = ext.search_one("description")
+            if d is not None and d.arg:
+                g.add((en, YS.description, Literal(d.arg)))
+        self._extension_uses(m, mn)
+        for f in m.search("feature"):
+            fn = self._node(f)
+            g.add((fn, RDF.type, YS.Feature))
+            g.add((fn, YS.module, Literal(mod)))
+            g.add((fn, YS.name, Literal(f.arg)))
+            g.add((fn, YS.supported, Literal(self.conv._feature_supported(mod, f.arg))))
+            d = f.search_one("description")
+            if d is not None and d.arg:
+                g.add((fn, YS.description, Literal(d.arg)))
+        for i in m.search("identity"):
+            n = self._node(i)
+            g.add((n, RDF.type, YS.Identity))
+            g.add((n, YS.module, Literal(mod)))
+            g.add((n, YS.name, Literal(i.arg)))
+            g.add((n, YS.provPath, Literal(self.conv._get_prov_segment(i))))
+            d = i.search_one("description")
+            if d is not None and d.arg:
+                g.add((n, YS.description, Literal(d.arg)))
+            for x in i.search("if-feature"):
+                g.add((n, YS.ifFeature, Literal(x.arg)))
+            self._extension_uses(i, n)
+            for b in i.search("base"):
+                bn = BNode()
+                g.add((n, YS.base, bn))
+                ident = getattr(b, "i_identity", None)
+                bmod = ident.i_module.i_modulename if ident is not None else self.conv._get_typedef_module(b)
+                g.add((bn, YS.module, Literal(extract_module_name(bmod))))
+                g.add((bn, YS.name, Literal(b.arg.split(":")[-1])))
+        for td in m.search("typedef"):
+            tn = self._node(td)
+            g.add((tn, RDF.type, YS.Typedef))
+            g.add((tn, YS.topLevel, Literal(True)))
+            g.add((tn, YS.module, Literal(mod)))
+            g.add((tn, YS.name, Literal(td.arg)))
+            t = td.search_one("type")
+            if t is not None:
+                g.add((tn, YS.type, self._type_use(t)))
+        for op in m.search("rpc") + m.search("notification"):
+            self._operation(op, mod, None)
+
+    def _operation(self, op: Any, mod: str, on: Optional[BNode]) -> None:
+        """An rpc, a notification or an action: name, module, provenance segment, description, status, the
+        names of its top-level payload nodes (as yang4owl.py lists them) and, for an action or a nested
+        notification, the container / list it is defined on (ys:operationOf)."""
+        g = self.graph
+        n = self._node(op)
+        g.add((n, RDF.type, YS.Operation))
+        g.add((n, YS.keyword, Literal(op.keyword)))
+        g.add((n, YS.name, Literal(op.arg)))
+        g.add((n, YS.module, Literal(mod)))
+        g.add((n, YS.provPath, Literal(self.conv._get_prov_segment(op))))
+        for kw, pred in (("description", YS.description), ("status", YS.status)):
+            x = op.search_one(kw)
+            if x is not None and x.arg:
+                g.add((n, pred, Literal(x.arg)))
+        if on is not None:
+            g.add((n, YS.operationOf, on))
+
+        def payload(node: Any) -> List[str]:
+            names: List[str] = []
+            for sub in getattr(node, "substmts", []) or []:
+                kw = getattr(sub, "keyword", None)
+                if kw in ("leaf", "leaf-list", "container", "list", "anydata", "anyxml"):
+                    names.append(sub.arg.split(":")[-1])
+                elif kw in ("choice", "case", "input", "output"):
+                    names.extend(payload(sub))
+                elif kw == "uses":
+                    grp = getattr(sub, "i_grouping", None)
+                    names.extend(payload(grp) if grp is not None else [sub.arg.split(":")[-1]])
+            return names
+        for name in dict.fromkeys(payload(op)):
+            g.add((n, YS.payload, Literal(name)))
+
+    def _extension_uses(self, stmt: Any, n: BNode) -> None:
+        """Extension statements on a node (7.19) as 'module:extension argument' (ys:extension)."""
+        for x in getattr(stmt, "substmts", []) or []:
+            if isinstance(getattr(x, "keyword", None), tuple):
+                pfx, name = x.keyword
+                ext = getattr(x, "i_extension", None)
+                mod = (extract_module_name(ext.i_module.i_modulename) if ext is not None
+                       else self.conv._get_target_module_from_prefix(x, pfx))
+                self.graph.add((n, YS.extension, Literal(f"{mod}:{name}" + (f" {x.arg}" if x.arg else ""))))
 
     def _grouping(self, grp: Any) -> BNode:
         n = self._node(grp)
@@ -166,6 +247,11 @@ class YangSchemaGraphBuilder:
         g.add((n, YS.arg, Literal(t.arg)))
         g.add((n, YS.module, Literal(self.conv._get_typedef_module(t))))
         td = getattr(t, "i_typedef", None)
+        if td is None and t.arg not in self.conv.YANG_BUILTINS:
+            # pyang leaves the type unresolved when the import names a revision that is not loaded (7.1.5);
+            # yang4owl.py warns and uses the loaded revision's typedef
+            hit = self.conv._lookup_typedef(t)
+            td = hit[2] if hit is not None else None
         if td is not None and td.parent.keyword in ("module", "submodule"):
             tn = self._node(td)
             g.add((n, YS.typedef, tn))
@@ -190,6 +276,18 @@ class YangSchemaGraphBuilder:
         p = t.search_one("path")
         if p is not None:
             g.add((n, YS.path, Literal(p.arg)))
+        if t.arg == "enumeration":
+            spec = getattr(t, "i_type_spec", None)
+            values = dict(spec.enums) if spec is not None and hasattr(spec, "enums") else self.conv._enum_values(t)
+            for i, e in enumerate(t.search("enum")):
+                en = self._node(e)
+                g.add((n, YS.enum, en))
+                g.add((en, YS.name, Literal(e.arg)))
+                g.add((en, YS["index"], Literal(i)))
+                g.add((en, YS.value, Literal(values[e.arg])))
+                d = e.search_one("description")
+                if d is not None and d.arg:
+                    g.add((en, YS.description, Literal(d.arg)))
         return n
 
     def _landing_uses(self, node: Any) -> List[Any]:
@@ -245,6 +343,10 @@ class YangSchemaGraphBuilder:
 
     def _walk(self, parent: Any, parent_node: Optional[BNode], data_parent: Optional[BNode]) -> None:
         for c in getattr(parent, "i_children", None) or []:
+            if c.keyword in ("action", "notification") and parent_node is not None:
+                mod = self._augment_module(c) or self.conv._class_path(parent).split("/")[1]
+                self._operation(c, mod, data_parent if parent.keyword in ("choice", "case") else parent_node)
+                continue
             if c.keyword in SKIP or c.keyword not in DATA:
                 continue
             n = self._node(c)
@@ -272,6 +374,7 @@ class YangSchemaGraphBuilder:
             mod = self._augment_module(c)
             if mod is not None:
                 g.add((n, YS.augmentModule, Literal(mod)))
+            self._extension_uses(c, n)
             if c.keyword in ("leaf", "leaf-list"):
                 self._leaf_facts(c, n)
             if c.keyword in ("container", "list"):

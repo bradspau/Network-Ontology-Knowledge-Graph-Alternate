@@ -1,0 +1,19 @@
+# Phase 6. An enumeration becomes a class: types/<module>/<typedef> for a top-level typedef of type
+# enumeration, types/<module>/<leaf> for a leaf's inline enumeration (module: where the type is written).
+# Its individuals: rules/67-enum-value.rq.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?cls a owl:Class ; rdfs:label ?clsName ; rdfs:comment ?inline . }
+WHERE {
+  {
+    ?td a ys:Typedef ; ys:topLevel true ; ys:module ?mod ; ys:name ?clsName ; ys:type ?t .
+    ?t ys:arg "enumeration" .
+  } UNION {
+    ?n ys:valueShape "enumeration" ; ys:resolved ?t ; ys:name ?clsName .
+    ?t ys:module ?mod .
+    BIND(CONCAT("Inline enumeration of leaf '", ?clsName, "' in ", ?mod) AS ?inline)
+  }
+  BIND(IRI(CONCAT(STR(?base), "types/", ?mod, "/", ?clsName)) AS ?cls)
+}

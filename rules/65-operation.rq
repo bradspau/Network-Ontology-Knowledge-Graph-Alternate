@@ -1,0 +1,26 @@
+# Phase 6. rpcs and notifications (7.14, 7.16) as stub classes rpc/<module>/<name>,
+# notification/<module>/<name>; an action or a nested notification as <keyword><class path>/<name>, linked
+# by ex:operationOf to its class. Described by provenance, description, deprecation and the names of the
+# top-level payload nodes (ex:yangPayload); the payload is not converted.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?op a owl:Class ; rdfs:label ?name ; prov:wasDerivedFrom ?pv ; rdfs:isDefinedBy ?m ; rdfs:comment ?d ;
+      owl:deprecated ?dep ; ?payloadP ?pl ; ?opOfP ?cls .
+}
+WHERE {
+  ?o a ys:Operation ; ys:keyword ?kw ; ys:name ?name ; ys:module ?mod ; ys:provPath ?pv .
+  OPTIONAL { ?o ys:operationOf/ys:classPath ?cp }
+  BIND(IRI(IF(BOUND(?cp), CONCAT(STR(?base), ?kw, ?cp, "/", ?name),
+                          CONCAT(STR(?base), ?kw, "/", ?mod, "/", ?name))) AS ?op)
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?m)
+  OPTIONAL { ?o ys:description ?d }
+  OPTIONAL { ?o ys:status ?st FILTER(?st IN ("deprecated", "obsolete")) BIND(true AS ?dep) }
+  OPTIONAL { ?o ys:payload ?pl BIND(IRI(CONCAT(STR(?base), "yangPayload")) AS ?payloadP) }
+  BIND(IF(BOUND(?cp), IRI(CONCAT(STR(?base), SUBSTR(?cp, 2))), ?none) AS ?cls)
+  BIND(IF(BOUND(?cp), IRI(CONCAT(STR(?base), "operationOf")), ?none) AS ?opOfP)
+}

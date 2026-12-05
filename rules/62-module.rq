@@ -1,0 +1,27 @@
+# Phase 6. Each module as ex:module/<name>: yang-version, latest revision (owl:versionInfo), namespace,
+# prefix, description, imports, included submodules, extension statements on it; its extension definitions
+# as individuals at extension/<module>/<name>.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?m ?versionP ?yv ; owl:versionInfo ?rev ; ?nsP ?ns ; ?prefixP ?pfx ; rdfs:comment ?d ; ?importsP ?imported ;
+     ?includesP ?sub ; ?extP ?ext .
+}
+WHERE {
+  ?mn a ys:Module ; ys:name ?mod ; ys:keyword ?kw ; ys:arg ?arg .
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?m)
+  OPTIONAL { ?mn ys:yangVersion ?yv BIND(IRI(CONCAT(STR(?base), "yangVersion")) AS ?versionP) }
+  OPTIONAL { ?mn ys:revision ?rev }
+  OPTIONAL { ?mn ys:namespace ?ns BIND(IRI(CONCAT(STR(?base), "yangNamespace")) AS ?nsP) }
+  OPTIONAL { ?mn ys:prefix ?pfx BIND(IRI(CONCAT(STR(?base), "yangPrefix")) AS ?prefixP) }
+  OPTIONAL { ?mn ys:description ?d }
+  OPTIONAL { ?mn ys:imports ?im BIND(IRI(CONCAT(STR(?base), "module/", ?im)) AS ?imported)
+             BIND(IRI(CONCAT(STR(?base), "importsModule")) AS ?importsP) }
+  BIND(IF(?kw = "submodule", ?arg, ?none) AS ?sub)
+  BIND(IF(?kw = "submodule", IRI(CONCAT(STR(?base), "includesSubmodule")), ?none) AS ?includesP)
+  OPTIONAL { ?mn ys:extension ?ext BIND(IRI(CONCAT(STR(?base), "yangExtension")) AS ?extP) }
+}

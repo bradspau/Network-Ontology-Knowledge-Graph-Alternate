@@ -1,11 +1,13 @@
 # Per-node YANG facts recorded on the class: deprecated / obsolete status (owl:deprecated), each if-feature
-# (ex:ifFeature), ordered-by user on a list (ex:orderedBy), and a 'when' on the node itself as a comment.
+# (ex:ifFeature), each extension statement (ex:yangExtension 'module:extension argument'), ordered-by user on
+# a list (ex:orderedBy), and a 'when' on the node itself as a comment.
 PREFIX ys:   <urn:yang4owl:schema#>
 PREFIX owl:  <http://www.w3.org/2002/07/owl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 CONSTRUCT {
   ?class owl:deprecated ?deprecated ;
          ?ifFeatureP ?feature ;
+         ?extP ?ext ;
          ?orderedByP ?orderedBy ;
          rdfs:comment ?conditional .
 }
@@ -19,6 +21,9 @@ WHERE {
   } UNION {
     ?n ys:ifFeature ?feature
     BIND(IRI(CONCAT(STR(?base), "ifFeature")) AS ?ifFeatureP)
+  } UNION {
+    ?n ys:extension ?ext
+    BIND(IRI(CONCAT(STR(?base), "yangExtension")) AS ?extP)
   } UNION {
     ?n ys:orderedBy "user"
     BIND("user" AS ?orderedBy)

@@ -1,0 +1,15 @@
+# Phase 6. An extension definition (7.19) as an individual at extension/<module>/<name>.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?x a owl:NamedIndividual ; rdfs:label ?name ; rdfs:isDefinedBy ?m ; ?argP ?arg ; rdfs:comment ?d . }
+WHERE {
+  ?e a ys:Extension ; ys:module ?mod ; ys:name ?name .
+  BIND(IRI(CONCAT(STR(?base), "extension/", ?mod, "/", ?name)) AS ?x)
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?m)
+  OPTIONAL { ?e ys:argument ?arg BIND(IRI(CONCAT(STR(?base), "extensionArgument")) AS ?argP) }
+  OPTIONAL { ?e ys:description ?d }
+}

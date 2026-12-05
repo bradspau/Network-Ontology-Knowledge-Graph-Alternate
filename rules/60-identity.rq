@@ -1,0 +1,22 @@
+# Phase 6. An identity (7.18) is both a class and an individual (punning) at identity/<module>/<name>: a
+# subclass of each base, and an instance of it, so that an identityref value (the identity IRI) has the
+# rdf:type that SHACL sh:class <base> checks.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?id a owl:Class, owl:NamedIndividual ; rdfs:label ?name ; prov:wasDerivedFrom ?pv ; rdfs:comment ?d ;
+      ?ifFeatureP ?iff ; ?extP ?ext ; rdfs:subClassOf ?baseId ; a ?baseId .
+}
+WHERE {
+  ?i a ys:Identity ; ys:module ?mod ; ys:name ?name ; ys:provPath ?pv .
+  BIND(IRI(CONCAT(STR(?base), "identity/", ?mod, "/", ?name)) AS ?id)
+  OPTIONAL { ?i ys:description ?d }
+  OPTIONAL { ?i ys:ifFeature ?iff BIND(IRI(CONCAT(STR(?base), "ifFeature")) AS ?ifFeatureP) }
+  OPTIONAL { ?i ys:extension ?ext BIND(IRI(CONCAT(STR(?base), "yangExtension")) AS ?extP) }
+  OPTIONAL { ?i ys:base ?b . ?b ys:module ?bm ; ys:name ?bn .
+             BIND(IRI(CONCAT(STR(?base), "identity/", ?bm, "/", ?bn)) AS ?baseId) }
+}

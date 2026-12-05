@@ -131,14 +131,21 @@ ARCHIVED_TOP = ["ietf-l2vpn-ntw@2022-09-20.yang", "ietf-l2vpn-svc@2018-10-09.yan
 
 
 @pytest.fixture(scope="session")
-def archived(tmp_path_factory):
-    """(tbox, shacl, log, pyang modules) for the archived VPN models plus their imports."""
+def archived_root(tmp_path_factory):
+    """A yang root with each folder's archive flattened back in."""
     root = tmp_path_factory.mktemp("archived-root")
-    folders = [d for d in sorted((REPO / "yang").iterdir()) if d.is_dir()]
-    for d in folders:
+    for d in sorted(p for p in (REPO / "yang").iterdir() if p.is_dir()):
         (root / d.name).mkdir()
         for f in sorted(d.glob("*.yang")) + sorted(d.glob("archive/*.yang")):
             shutil.copy(f, root / d.name / f.name)
+    return root
+
+
+@pytest.fixture(scope="session")
+def archived(tmp_path_factory, archived_root):
+    """(tbox, shacl, log, pyang modules) for the archived VPN models plus their imports."""
+    root = archived_root
+    folders = [d for d in sorted((REPO / "yang").iterdir()) if d.is_dir()]
     out = tmp_path_factory.mktemp("archived")
     ttl, shacl, log = run_converter(["--only", *ARCHIVED_TOP], out, "archived", yang_root=root)
     from pyang import context, repository

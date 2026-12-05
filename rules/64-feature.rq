@@ -1,0 +1,17 @@
+# Phase 6. A feature (7.20.1) as an individual at feature/<module>/<name>, with whether this conversion
+# supports it (--features, including the feature's own if-features).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?f a owl:NamedIndividual ; rdfs:label ?name ; rdfs:isDefinedBy ?m ; ?supP ?sup ; rdfs:comment ?d . }
+WHERE {
+  ?fn a ys:Feature ; ys:module ?mod ; ys:name ?name ; ys:supported ?s .
+  BIND(IRI(CONCAT(STR(?base), "feature/", ?mod, "/", ?name)) AS ?f)
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?m)
+  BIND(IRI(CONCAT(STR(?base), "featureSupported")) AS ?supP)
+  BIND(STRDT(STR(?s), xsd:boolean) AS ?sup)
+  OPTIONAL { ?fn ys:description ?d }
+}
