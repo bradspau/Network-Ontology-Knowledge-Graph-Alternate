@@ -1,0 +1,9 @@
+# SHACL phase 6. A must / when the XPath step could not translate: kept on the node's shape as
+# ex:yangMust / ex:yangWhen (not enforced).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+CONSTRUCT { ?on ?p ?expr }
+WHERE {
+  ?x a ys:XPathConstraint ; ys:noteOn ?on ; ys:noteKind ?kind ; ys:expression ?expr .
+  BIND(IRI(CONCAT(STR(?base), IF(?kind = "must", "yangMust", "yangWhen"))) AS ?p)
+}

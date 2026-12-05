@@ -1,6 +1,6 @@
 # SHACL phase 1. The SPARQL condition "this case is present" (7.9): some node of the case is on $this. The
-# case's nodes are its leaves (their properties) and its containers / lists (their containment links), also
-# those of choices nested in it.
+# case's nodes are its leaves (their properties) and its containers / lists (their containment links; a list
+# also ex:has_<list>), also those of choices nested in it.
 PREFIX ys:   <urn:yang4owl:schema#>
 PREFIX sh:   <http://www.w3.org/ns/shacl#>
 PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -15,8 +15,10 @@ WHERE {
           ?n ys:inCaseAll ?case ; ys:keyword ?kw ; ys:dataParent/ys:classPath ?pp .
           OPTIONAL { ?n ys:propName ?pn }
           OPTIONAL { ?n ys:name ?name }
-          BIND(IF(?kw IN ("container", "list"), CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name)),
-                  IF(BOUND(?pn), CONCAT(STR(?base), ?pn), ?none)) AS ?iri)
+          VALUES ?via { "node" "has_" }
+          BIND(IF(?via = "has_", IF(?kw = "list", CONCAT(STR(?base), "has_", ?name), ?none),
+               IF(?kw IN ("container", "list"), CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name)),
+                  IF(BOUND(?pn), CONCAT(STR(?base), ?pn), ?none))) AS ?iri)
           FILTER(BOUND(?iri))
           BIND(CONCAT("<", ?iri, ">") AS ?ref)
         } ORDER BY ?case ?iri }

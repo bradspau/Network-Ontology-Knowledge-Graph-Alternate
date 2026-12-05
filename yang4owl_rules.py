@@ -1,7 +1,7 @@
 """Declarative rule layer for yang4owl (noka-71p.3): YANG -> YANG schema graph -> SPARQL CONSTRUCT rules -> OWL.
 
-yang4owl.py builds the OWL TBox and the SHACL shapes in Python. This module builds (part of) the same output
-from declarative rules instead:
+yang4owl.py builds the OWL TBox and the SHACL shapes in Python. This module builds the same output from
+declarative rules instead:
 
   1. pyang validates the modules exactly as yang4owl.py does (same staging, features, deviations), and the
      resolved schema tree (i_children) is emitted as a *YANG schema graph*: the YANG schema written as RDF
@@ -11,11 +11,16 @@ from declarative rules instead:
      receives; for leaves the type chain as pyang resolved it, units and the leafref target's class), one
      node per grouping, and the module-level definitions (modules, extensions, features, identities,
      top-level typedefs with their enums, rpcs / notifications / actions). Vocabulary: ys:.
+     For the SHACL it also carries where each node lands on its class (uses / augment 'when', top-level
+     augment, cases), list keys and unique, defaults, require-instance and each type use's restrictions.
   2. The SPARQL rules in rules/ run over that graph (rdflib) in phases (see run_rules): CONSTRUCT rules
      (*.rq) and the pragmatics overlay as a SPARQL Update (rules/80-pragmatics.ru, left out with --raw).
+  3. must / when: yang4owl.py's XPath translator runs against the rule-built TBox and hands each
+     expression on as facts (YangSchemaGraphBuilder.xpath_facts).
+  4. The SHACL rules in rules/shacl/ run the same way over the schema graph, the TBox and those facts.
 
-Coverage is by slice; COVERAGE selects the triples the rules cover from a yang4owl.py TBox, and
-tests/test_rules.py checks that the rules produce exactly those for every committed conversion.
+tests/test_rules.py checks that the TBox equals yang4owl.py's (COVERAGE: the whole TBox) and the SHACL is
+isomorphic to it, for every committed conversion, the RFC 7950 fixtures and the archived VPN models.
 
     python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \\
         --base-uri http://www.huawei.com/ontology --output rules-out.ttl [--yang-schema-graph yang-schema.ttl]
@@ -27,10 +32,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import RDF, XSD
+from rdflib.namespace import OWL, RDF, RDFS, XSD
 from rdflib.plugins.sparql.operators import register_custom_function
 
-from yang4owl import YANGToOWL, YangFacets, extract_module_name, stage_yang_root
+from yang4owl import (ClassTreeXPathEnv, IdentityResolver, SiblingXPathEnv, XNode, XPathToSparql, YANGToOWL,
+                      YangFacets, extract_module_name, stage_yang_root)
 
 YS = Namespace("urn:yang4owl:schema#")
 RULES = Path(__file__).resolve().parent / "rules"
@@ -72,6 +78,7 @@ class YangSchemaGraphBuilder:
         self.graph = Graph()
         self.graph.bind("ys", YS)
         self._ids: Dict[int, BNode] = {}
+        self._stmts: Dict[BNode, Any] = {}
 
     def build(self) -> Graph:
         for key, m in sorted(self.conv.resolver.modules.items()):
@@ -160,6 +167,9 @@ class YangSchemaGraphBuilder:
             g.add((tn, YS.module, Literal(mod)))
             g.add((tn, YS.definedIn, Literal(mod)))   # the module or submodule whose file holds it
             g.add((tn, YS.name, Literal(td.arg)))
+            tu = td.search_one("units")
+            if tu is not None:
+                g.add((tn, YS.units, Literal(tu.arg)))
             t = td.search_one("type")
             if t is not None:
                 g.add((tn, YS.type, self._type_use(t)))
@@ -423,6 +433,7 @@ class YangSchemaGraphBuilder:
     def _node(self, stmt: Any) -> BNode:
         if id(stmt) not in self._ids:
             self._ids[id(stmt)] = BNode()
+            self._stmts[self._ids[id(stmt)]] = stmt
         return self._ids[id(stmt)]
 
     def _prov_path(self, stmt: Any) -> str:
@@ -435,6 +446,138 @@ class YangSchemaGraphBuilder:
                 segs.append(self.conv._get_prov_segment(n))
             n = self.conv._schema_up(n)
         return "/".join(reversed(segs))
+
+    # ------------------------------------------------------------------ must / when (XPath)
+
+    def xpath_facts(self, work: Graph, base: str) -> Graph:
+        """must / when as SPARQL, between the TBox and the SHACL rules. The XPath translation stays in Python
+        (yang4owl.py XPathToSparql); it reads the class tree and leaf properties from the rule-built TBox as
+        yang4owl.py has them then (domains and ranges before unification), and hands on per expression a
+        ys:XPathConstraint: the shape it goes on (ys:owner), its condition and guard, message,
+        expression, error-app-tag; or, untranslated, the expression to record (ys:noteOn, ys:noteKind).
+        Expressions on a leaf / anydata / container / list first in the node's own context (its siblings),
+        then over the whole class tree; a 'when' on a uses / augment / case over the class tree, guarded by
+        the nodes it contributes."""
+        conv, g = self.conv, self.graph
+        conv.ex = Namespace(base)
+        view = Graph()
+        for p in work.subjects(RDF.type, OWL.ObjectProperty):
+            view.add((p, RDF.type, OWL.ObjectProperty))
+        for p, d in work.subject_objects(YS.rawDomain):
+            view.add((p, RDFS.domain, d))
+        for p, r in work.subject_objects(YS.rawRange):
+            view.add((p, RDFS.range, r))
+        conv.graph = view
+        conv.identity_resolver = IdentityResolver(conv.resolver.modules)
+        conv.class_paths = {str(cp): URIRef(base + str(cp)[1:]) for n, cp in g.subject_objects(YS.classPath)
+                            if (n, YS.keyword, Literal("container")) in g or (n, YS.keyword, Literal("list")) in g}
+        split: Dict[Tuple[str, str], str] = {}
+        for n, pn in work.subject_objects(YS.propName):
+            name = str(g.value(n, YS.name))
+            if str(pn) != name:
+                kind = "object" if (URIRef(base + str(pn)), RDF.type, OWL.ObjectProperty) in work else "datatype"
+                split[(name, kind)] = str(pn)
+        conv.leaf_kind_split = split
+        out = Graph()
+        count = [0]
+
+        def emit(owner: URIRef, note_on: URIRef, kw: str, expr: str, cond: Optional[str], guard: str,
+                 message: str, w: Any) -> None:
+            x = BNode()
+            count[0] += 1
+            out.add((x, RDF.type, YS.XPathConstraint))
+            out.add((x, YS["index"], Literal(count[0])))
+            if cond is None:
+                out.add((x, YS.noteOn, note_on))
+                out.add((x, YS.noteKind, Literal(kw)))
+                out.add((x, YS.expression, Literal(expr)))
+                return
+            out.add((x, YS.owner, owner))
+            out.add((x, YS.condition, Literal(cond)))
+            out.add((x, YS.guard, Literal(guard)))
+            out.add((x, YS.message, Literal(message)))
+            out.add((x, YS.expression, Literal(f"{kw} {expr}")))
+            tag = w.search_one("error-app-tag")
+            if tag is not None:
+                out.add((x, YS.errorAppTag, Literal(tag.arg)))
+
+        def class_tree(w: Any, ctx: Any) -> Optional[str]:
+            try:
+                return XPathToSparql(" ".join(w.arg.split()), ClassTreeXPathEnv(conv, w), ctx).translate()
+            except XPathToSparql.Unsupported:
+                return None
+
+        groups: Dict[int, Any] = {}
+        for n in sorted(g.subjects(RDF.type, YS.SchemaNode), key=lambda n: str(g.value(n, YS.provPath) or "")):
+            c = self._stmts[n]
+            dp = g.value(n, YS.dataParent)
+            if c.keyword in ("choice", "case") or dp is None:
+                continue
+            ppath = str(g.value(dp, YS.classPath))
+            parent_uri = URIRef(base + ppath[1:])
+            owner_parent = URIRef(f"{parent_uri}/shape")
+            is_leaf = c.keyword in ("leaf", "leaf-list", "anydata", "anyxml")
+            if is_leaf:
+                prop = URIRef(base + str(work.value(n, YS.propName)))
+                named = work.value(n, YS.valueShape) != Literal("leafref")
+                guard, owner = f"$this <{prop}> ?cur .", owner_parent
+                note_on = URIRef(f"{parent_uri}/shape.{work.value(n, YS.propName)}") if named else owner
+                pred = prop
+            else:
+                cpath = str(g.value(n, YS.classPath))
+                uri = URIRef(base + cpath[1:])
+                pred = conv._child_link(ppath, cpath)
+                guard, owner = f"?p <{pred}> $this .", URIRef(f"{uri}/shape")
+                note_on = owner
+            for w in [x for x in c.substmts if x.keyword in ("must", "when") and x.arg]:
+                expr = " ".join(w.arg.split())
+                err = w.search_one("error-message")
+                message = err.arg if err is not None else (
+                    f"YANG {w.keyword} on {c.arg}: " + ("must hold" if w.keyword == "must" else "node exists only when")
+                    + f" {expr}")
+                cond = None
+                try:
+                    ctx = (XNode("?cur", "$this", "PARENT", True, prop, c.arg) if is_leaf
+                           else XNode("$this", "?p", "CTX", name=c.arg))
+                    cond = XPathToSparql(expr, SiblingXPathEnv(conv, c, w), ctx).translate()
+                    g_guard = guard
+                except XPathToSparql.Unsupported:
+                    if is_leaf:
+                        cond, g_guard = class_tree(w, XNode("?cur", "$this", ppath, True, prop, c.arg)), guard
+                    else:
+                        env = ClassTreeXPathEnv(conv, w)
+                        cond, g_guard = class_tree(w, XNode("$this", None, cpath, name=env.name_of(cpath))), ""
+                emit(owner, note_on, w.keyword, expr, cond, g_guard, message, w)
+            # what this node contributes to a uses / augment / case with a 'when' landing on its class
+            if c.keyword in ("container", "list") or is_leaf:
+                holders = []
+                base_uses = getattr(self._stmts[dp], "i_uses", None) or []
+                for u in getattr(c, "i_uses", None) or []:
+                    if not any(u is b for b in base_uses) and u.search_one("when") is not None:
+                        holders.append((u, "uses"))
+                x = c
+                while x is not None and (x is c or x.keyword in ("choice", "case")):
+                    aug = getattr(x, "i_augment", None)
+                    if aug is not None and aug.search_one("when") is not None:
+                        holders.append((aug, "augment"))
+                    if x.keyword == "case" and x.search_one("when") is not None:
+                        holders.append((x, "case"))
+                    x = conv._schema_up(x)
+                for h, kind in holders:
+                    e = groups.setdefault(id(h), (h, kind, ppath, owner_parent, set(), set()))
+                    (e[4] if is_leaf else e[5]).add((str(g.value(n, YS.classPath) or ""), pred))
+                    if c.keyword == "list":
+                        e[4].add(("", URIRef(f"{base}has_{c.arg}")))
+        for h, kind, ppath, owner, leaves, links in groups.values():
+            alts = [f"{{ $this <{u}> ?contributed }}" for _, u in sorted(links)] + \
+                   [f"{{ $this <{u}> ?contributed }}" for u in sorted({u for _, u in leaves}, key=str)]
+            for w in h.search("when"):
+                expr = " ".join(w.arg.split())
+                env = ClassTreeXPathEnv(conv, w)
+                cond = class_tree(w, XNode("$this", None, ppath, name=env.name_of(ppath)))
+                emit(owner, owner, "when", expr, cond, " UNION ".join(alts),
+                     f"YANG when on {kind} {h.arg}: its nodes exist only when {expr}", w)
+        return out
 
     def _unique(self, lst: Any, n: BNode, ui: int, u: Any) -> None:
         """A list's unique statement (7.8.3): each descendant schema node identifier as its steps (the
@@ -613,7 +756,7 @@ def _deskolemize(g: Graph) -> Graph:
     return out
 
 
-def run_rules(schema: Graph, base_uri: str, raw: bool = False):
+def run_rules(schema: Graph, base_uri: str, raw: bool = False, xpath: Optional[Any] = None):
     """(TBox, SHACL) from the YANG schema graph (?base bound to the ontology namespace). The TBox rules
     (rules/*) run first, in phases by the first digit of the file name, each over the schema graph plus
     everything earlier phases made (0x: per-leaf kind and type facts; 1x: names and classes; ...; 6x:
@@ -621,7 +764,8 @@ def run_rules(schema: Graph, base_uri: str, raw: bool = False):
     Then the SHACL rules (rules/shacl/*), in phases the same way, over the schema graph, the TBox and the
     SHACL so far. *.rq files are CONSTRUCT rules, *.ru files SPARQL Updates (the overlay, which also
     removes facts); raw leaves out *pragmatics*. The ys: facts the phases hand on (ys:kind, ys:rawDomain,
-    ...) are dropped from both results."""
+    ...) are dropped from both results. xpath(work, base): facts to add between the two (must / when, see
+    YangSchemaGraphBuilder.xpath_facts)."""
     base = Literal(base_uri.rstrip("/") + "/")
     work = Graph()
     for t in schema:
@@ -632,6 +776,9 @@ def run_rules(schema: Graph, base_uri: str, raw: bool = False):
                       if r.suffix in (".rq", ".ru") and not (raw and "pragmatics" in r.name))
     tbox, shacl = Graph(), Graph()
     _run_phases(work, files(RULES), base, tbox)
+    if xpath is not None:
+        for t in xpath(work, str(base)):
+            work.add(t)
     shacl_dir = RULES / "shacl"
     if shacl_dir.is_dir():
         _run_phases(work, files(shacl_dir), base, shacl)
@@ -648,8 +795,9 @@ def run_rules(schema: Graph, base_uri: str, raw: bool = False):
 def build(yang_dir: str, main_module: str, base_uri: str, features: Optional[Dict[str, Set[str]]] = None,
           raw: bool = False):
     """(TBox, SHACL, YANG schema graph) for a staged YANG directory."""
-    schema = YangSchemaGraphBuilder(yang_dir, main_module, features).build()
-    tbox, shacl = run_rules(schema, base_uri, raw)
+    builder = YangSchemaGraphBuilder(yang_dir, main_module, features)
+    schema = builder.build()
+    tbox, shacl = run_rules(schema, base_uri, raw, builder.xpath_facts)
     return tbox, shacl, schema
 
 

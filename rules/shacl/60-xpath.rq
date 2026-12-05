@@ -1,0 +1,18 @@
+# SHACL phase 6. A must / when translated to SPARQL (ys:XPathConstraint, from the XPath step between the
+# TBox and the SHACL rules): an sh:sparql constraint on its shape reporting $this when the guarded node is
+# there but the condition is false (7.5.3, 7.21.5), with the YANG expression and error-app-tag recorded.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+CONSTRUCT {
+  ?owner sh:sparql ?c .
+  ?c a sh:SPARQLConstraint ; sh:message ?msg ; sh:select ?select ; ?exP ?expr ; ?tagP ?tag .
+}
+WHERE {
+  ?x a ys:XPathConstraint ; ys:owner ?owner ; ys:condition ?cond ; ys:guard ?guard ; ys:message ?msg ;
+     ys:expression ?expr ; ys:index ?i .
+  OPTIONAL { ?x ys:errorAppTag ?tag BIND(IRI(CONCAT(STR(?base), "errorAppTag")) AS ?tagP) }
+  BIND(IRI(CONCAT(STR(?base), "yangExpression")) AS ?exP)
+  BIND(CONCAT("SELECT $this WHERE {\n", IF(?guard != "", CONCAT("  ", ?guard, "\n"), ""),
+              "  FILTER(!(", ?cond, "))\n}") AS ?select)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:xpath:", STR(?i))) AS ?c)
+}
