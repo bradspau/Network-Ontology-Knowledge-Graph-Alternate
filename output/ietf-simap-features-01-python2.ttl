@@ -3,9 +3,9 @@
 @prefix ex: <http://www.huawei.com/ontology/> .
 @prefix grpNet: <http://www.huawei.com/ontology/grouping/ietf-network/> .
 @prefix grpNetTop: <http://www.huawei.com/ontology/grouping/ietf-network-topology/> .
-@prefix ietfSiFe: <http://www.huawei.com/ontology/ietf-simap-features/> .
+@prefix ietfSiFe: <http://www.huawei.com/ontology/grouping/ietf-simap-features/> .
 @prefix ietfSiFe2: <http://www.huawei.com/ontology/identity/ietf-simap-features/> .
-@prefix ietfSiFe3: <http://www.huawei.com/ontology/grouping/ietf-simap-features/> .
+@prefix ietfSiFe3: <http://www.huawei.com/ontology/ietf-simap-features/> .
 @prefix inetIpVer: <http://www.huawei.com/ontology/types/ietf-inet-types/ip-version/> .
 @prefix inetTypes: <http://www.huawei.com/ontology/types/ietf-inet-types/> .
 @prefix modu: <http://www.huawei.com/ontology/module/> .
@@ -131,7 +131,7 @@ ex:has_network a owl:ObjectProperty ;
 
 ex:has_network-history a owl:ObjectProperty ;
     rdfs:label "has network-history" ;
-    rdfs:domain ietfSiFe:networks-history ;
+    rdfs:domain ietfSiFe3:networks-history ;
     rdfs:range netwHi:network-history .
 
 ex:has_node a owl:ObjectProperty ;
@@ -354,7 +354,7 @@ nw-tp:hasSupportingTerminationPoint a owl:ObjectProperty ;
 netwHi:hasNetworkHistory a owl:ObjectProperty ;
     rdfs:label "hasNetworkHistory" ;
     rdfs:comment "Containment relation" ;
-    rdfs:domain ietfSiFe:networks-history ;
+    rdfs:domain ietfSiFe3:networks-history ;
     rdfs:range netwHi:network-history ;
     prov:wasDerivedFrom "st:networks-history?container/hasNetworkHistory" .
 
@@ -696,7 +696,7 @@ topologies.""" ;
         sharedRange:network-ref ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:supporting-network?list" .
 
-ietfSiFe:networks-history a owl:Class ;
+ietfSiFe3:networks-history a owl:Class ;
     rdfs:label "networks-history" ;
     ex:isStateData true ;
     prov:wasDerivedFrom "st:networks-history?container" .
@@ -795,7 +795,7 @@ sharedRange:node-ref a owl:Class ;
 inetTypes:ip-version a owl:Class ;
     rdfs:label "ip-version" .
 
-ietfSiFe3:simap-common a owl:Class ;
+ietfSiFe:simap-common a owl:Class ;
     rdfs:label "simap-common" ;
     rdfs:comment """A reusable set of optional extensions for network,
 
@@ -844,7 +844,7 @@ would always know to distinguish between links, every link
 is identified by a dedicated link identifier.  Note that a
 link models a point-to-point link, not a multipoint link.""" ;
     rdfs:isDefinedBy modu:ietf-network-topology ;
-    rdfs:subClassOf ietfSiFe3:simap-common,
+    rdfs:subClassOf ietfSiFe:simap-common,
         sharedDomain:extension ;
     prov:wasAttributedTo modu:ietf-network-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nt:link?list" .
@@ -855,7 +855,7 @@ nw-node:termination-point a owl:Class ;
 Depending on the type of topology, a termination point
 could, for example, refer to a port or an interface.""" ;
     rdfs:isDefinedBy modu:ietf-network-topology ;
-    rdfs:subClassOf ietfSiFe3:simap-common,
+    rdfs:subClassOf ietfSiFe:simap-common,
         sharedDomain:extension ;
     prov:wasAttributedTo modu:ietf-network-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list" .
@@ -863,7 +863,7 @@ could, for example, refer to a port or an interface.""" ;
 net:node a owl:Class ;
     rdfs:label "node" ;
     rdfs:comment "The inventory of nodes of this network." ;
-    rdfs:subClassOf ietfSiFe3:simap-common,
+    rdfs:subClassOf ietfSiFe:simap-common,
         sharedDomain:extension,
         sharedRange:node-ref ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list" .
@@ -874,7 +874,7 @@ netNetworks:network a owl:Class ;
 A network typically contains an inventory of nodes,
 topological information (augmented through the
 network-topology data model), and layering information.""" ;
-    rdfs:subClassOf ietfSiFe3:simap-common,
+    rdfs:subClassOf ietfSiFe:simap-common,
         sharedDomain:extension,
         sharedDomain:live-network-ref,
         sharedDomain:timestamp,

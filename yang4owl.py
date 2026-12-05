@@ -4458,10 +4458,12 @@ SELECT $this WHERE {{
                 registered[str(ns)] = str(pfx)
 
         base = self.base_uri.rstrip('/') + '/'
-        added = 0
+        # Collect the namespaces first and bind them in sorted order: iterating the graph's terms directly
+        # follows set order, which varies between runs (string hash randomisation), so two namespaces whose
+        # derived prefixes collide (ieeeDoTy / ieeeDoTy2) would swap names from one run to the next.
+        missing: Set[str] = set()
         for g in (self.graph, self.shacl_graph):
-            terms = set(g.subjects()) | set(g.objects()) | set(g.predicates())
-            for term in terms:
+            for term in set(g.subjects()) | set(g.objects()) | set(g.predicates()):
                 if not isinstance(term, URIRef):
                     continue
                 uri_str = str(term)
@@ -4471,14 +4473,16 @@ SELECT $this WHERE {{
                 if slash_pos < len(base):
                     continue
                 ns = uri_str[:slash_pos + 1]
-                if ns in registered:
-                    continue
-                prefix = self._derive_prefix(ns)
-                ns_obj = Namespace(ns)
-                for gr in (self.graph, self.shacl_graph):
-                    gr.bind(prefix, ns_obj, override=False)
-                registered[ns] = prefix
-                added += 1
+                if ns not in registered:
+                    missing.add(ns)
+        added = 0
+        for ns in sorted(missing):
+            prefix = self._derive_prefix(ns)
+            ns_obj = Namespace(ns)
+            for gr in (self.graph, self.shacl_graph):
+                gr.bind(prefix, ns_obj, override=False)
+            registered[ns] = prefix
+            added += 1
 
         log.info(f"  Auto-bound {added} missing namespace prefixes")
 
