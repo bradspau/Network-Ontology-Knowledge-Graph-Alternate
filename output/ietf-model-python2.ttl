@@ -170,11 +170,11 @@ name can be specified by a network operator.""" ;
     rdfs:domain sharedDomain:alias ;
     rdfs:range xsd:string ;
     prov:wasDerivedFrom "hw:hardware?container/hw:component?list/hw:alias?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nwi:alias?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nwi:alias?leaf",
-        "nwi:network-inventory?container/nwi-passive:cable?list/nwi:alias?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi:alias?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi:alias?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:alias?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:alias?leaf",
+        "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:alias?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:alias?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi-passive:alias?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:alias?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:components?container/nwi:component?list/nwi:alias?leaf" .
 
@@ -192,7 +192,7 @@ values in the reference frame.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:alternate-system?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:alternate-system?leaf" .
 
 ex:asset-id a owl:DatatypeProperty ;
     rdfs:label "asset-id" ;
@@ -238,7 +238,7 @@ included.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:astronomical-body?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:astronomical-body?leaf" .
 
 ex:attenuation a owl:DatatypeProperty ;
     rdfs:label "attenuation" ;
@@ -259,7 +259,7 @@ Set to false if auto-negotiation is not supported.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:boolean ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:auto-nego?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:auto-nego?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:auto-nego?leaf" .
 
 ex:bridge-id a owl:DatatypeProperty ;
@@ -274,7 +274,7 @@ spanning tree instance.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:bridge-id?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:bridge-id?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:bridge-id?leaf-list" .
 
 ex:cable-role a owl:ObjectProperty ;
@@ -406,7 +406,7 @@ location.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:geodetic-system?container/geo:coord-accuracy?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:geodetic-system?container/nil:coord-accuracy?leaf" .
 
 ex:country-code a owl:DatatypeProperty ;
     rdfs:label "country-code" ;
@@ -439,7 +439,7 @@ microseconds.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:delay?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:delay?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:delay?leaf" .
 
 ex:depth a owl:DatatypeProperty ;
@@ -476,11 +476,11 @@ configuration.""",
     rdfs:range xsd:string ;
     prov:wasDerivedFrom "hw:hardware?container/hw:component?list/hw:description?leaf",
         "if:interfaces?container/if:interface?list/if:description?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nwi:description?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nwi:description?leaf",
-        "nwi:network-inventory?container/nwi-passive:cable?list/nwi:description?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi:description?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi:description?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:description?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:description?leaf",
+        "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:description?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:description?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi-passive:description?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:components?container/nwi:component?list/nwi:description?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:description?leaf" .
 
@@ -565,7 +565,7 @@ ex:duplex a owl:ObjectProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range l2tTypes:duplex-mode ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:duplex?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:duplex?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:duplex?leaf" .
 
 ex:enabled a owl:DatatypeProperty ;
@@ -592,7 +592,7 @@ ex:encapsulation-type a owl:ObjectProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range l2tId:eth-encapsulation-type ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:encapsulation-type?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:encapsulation-type?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:encapsulation-type?leaf" .
 
 ex:enumValue a owl:AnnotationProperty ;
@@ -786,9 +786,9 @@ node flag attributes.""",
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range l2tId:flag-identity ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/l2t:l2-topology-attributes?container/l2t:flags?leaf-list",
-        "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:flags?leaf-list",
-        "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:flags?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/l2t-s:l2-topology-attributes?container/l2t-s:flags?leaf-list",
+        "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:flags?leaf-list",
+        "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:flags?leaf-list",
         "nw:networks?container/nw:network?list/l2t:l2-topology-attributes?container/l2t:flags?leaf-list",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:flags?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:flags?leaf-list" .
@@ -814,7 +814,7 @@ coordinates.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:geodetic-system?container/geo:geodetic-datum?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:geodetic-system?container/nil:geodetic-datum?leaf" .
 
 ieeeDoTy:base-gate-control-entries a owl:Class ;
     rdfs:label "base-gate-control-entries" ;
@@ -1118,7 +1118,7 @@ ex:height a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range rdfs:Literal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:height?leaf",
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:height?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:height?leaf" .
 
 ex:height-accuracy a owl:DatatypeProperty ;
@@ -1139,7 +1139,7 @@ location.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:geodetic-system?container/geo:height-accuracy?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:geodetic-system?container/nil:height-accuracy?leaf" .
 
 ex:higher-layer-if a owl:ObjectProperty ;
     rdfs:label "higher-layer-if" ;
@@ -4340,21 +4340,21 @@ nwiGeo:hasReferenceFrame a owl:ObjectProperty ;
     rdfs:comment "Containment relation" ;
     rdfs:domain niLocLoc:geo-location ;
     rdfs:range nwiGeo:reference-frame ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/hasReferenceFrame" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/hasReferenceFrame" .
 
 nwiGeo:hasVelocity a owl:ObjectProperty ;
     rdfs:label "hasVelocity" ;
     rdfs:comment "Containment relation" ;
     rdfs:domain niLocLoc:geo-location ;
     rdfs:range nwiGeo:velocity ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/hasVelocity" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/hasVelocity" .
 
 nwiRefFrame:hasGeodeticSystem a owl:ObjectProperty ;
     rdfs:label "hasGeodeticSystem" ;
     rdfs:comment "Containment relation" ;
     rdfs:domain nwiGeo:reference-frame ;
     rdfs:range nwiRefFrame:geodetic-system ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/hasGeodeticSystem" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/hasGeodeticSystem" .
 
 niLocLoc:hasGeoLocation a owl:ObjectProperty ;
     rdfs:label "hasGeoLocation" ;
@@ -4571,7 +4571,7 @@ l2TePoAt:hasVxlan a owl:ObjectProperty ;
     rdfs:comment "Containment relation" ;
     rdfs:domain nw-s-tp:l2-termination-point-attributes ;
     rdfs:range l2TePoAt:vxlan ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/hasVxlan" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/hasVxlan" .
 
 netNetworks:hasNetwork a owl:ObjectProperty ;
     rdfs:label "hasNetwork" ;
@@ -4925,7 +4925,7 @@ Ids or nonoverlapping VLAN ranges.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tag?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:inner-tag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tag?leaf" .
 
 ex:inner-tpid a owl:ObjectProperty ;
@@ -4935,7 +4935,7 @@ ex:inner-tpid a owl:ObjectProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range ieeeDoTy2:dot1q-vlan-type ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tpid?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:inner-tpid?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tpid?leaf" .
 
 ex:interface-name a owl:DatatypeProperty ;
@@ -4954,7 +4954,7 @@ to uniquely reference interfaces across a network.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:interface-name?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:interface-name?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:interface-name?leaf" .
 
 ex:is-fru a owl:DatatypeProperty ;
@@ -5010,7 +5010,7 @@ When it is set to true, the lag is supported.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:boolean ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:lag?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:lag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:lag?leaf" .
 
 ex:last-change a owl:DatatypeProperty ;
@@ -5039,7 +5039,7 @@ indicated by the reference-frame.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:latitude?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:latitude?leaf" .
 
 ex:length a owl:DatatypeProperty ;
     rdfs:label "length" ;
@@ -5143,7 +5143,7 @@ indicated by the reference-frame.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:longitude?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:longitude?leaf" .
 
 ex:lower-layer-if a owl:ObjectProperty ;
     rdfs:label "lower-layer-if" ;
@@ -5164,7 +5164,7 @@ ex:mac-address a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:mac-address?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:mac-address?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:mac-address?leaf" .
 
 ex:management-address a owl:DatatypeProperty ;
@@ -5173,7 +5173,7 @@ ex:management-address a owl:DatatypeProperty ;
     rdfs:domain sharedDomain:management-address ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:management-address?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-address?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-address?leaf-list" .
 
 ex:management-mac a owl:DatatypeProperty ;
@@ -5185,7 +5185,7 @@ MAC address, or other. """ ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:management-mac?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-mac?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-mac?leaf" .
 
 ex:management-vlan a owl:DatatypeProperty ;
@@ -5197,7 +5197,7 @@ this VLAN.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:management-vlan?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-vlan?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-vlan?leaf" .
 
 ex:max-allocated-power a owl:DatatypeProperty ;
@@ -5231,7 +5231,7 @@ specific L2 termination point.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range nw-s-node:termination-point ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:member-link-tp?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:member-link-tp?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:member-link-tp?leaf-list" .
 
 ex:mfg-date a owl:DatatypeProperty ;
@@ -5380,17 +5380,17 @@ such a mechanism is outside the scope of this document.""",
     prov:wasDerivedFrom "hw:hardware?container/hw:component?list/hw:name?leaf",
         "if:interfaces-state?container/if:interface?list/if:name?leaf",
         "if:interfaces?container/if:interface?list/if:name?leaf",
-        "nw-s:networks?container/nw-s:network?list/l2t:l2-topology-attributes?container/l2t:name?leaf",
-        "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:name?leaf",
-        "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container/l2t:name?leaf",
+        "nw-s:networks?container/nw-s:network?list/l2t-s:l2-topology-attributes?container/l2t-s:name?leaf",
+        "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:name?leaf",
+        "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:name?leaf",
         "nw:networks?container/nw:network?list/l2t:l2-topology-attributes?container/l2t:name?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:name?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:name?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nwi:name?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nwi:name?leaf",
-        "nwi:network-inventory?container/nwi-passive:cable?list/nwi:name?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi:name?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi:name?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:name?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:name?leaf",
+        "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:name?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:name?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi-passive:name?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:components?container/nwi:component?list/nwi:name?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:components?container/nwi:component?list/nwi:software-rev?list/nwi:name?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:name?leaf",
@@ -5422,7 +5422,7 @@ the chassis component.""" ;
     rdfs:isDefinedBy modu:ietf-network-inventory-topology ;
     rdfs:range nwiNEs:network-element ;
     prov:wasAttributedTo modu:ietf-network-inventory-topology ;
-    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nwit:inventory-mapping-attributes?container/nwi:ne-ref?leaf",
+    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nwit:inventory-mapping-attributes?container/nwit:ne-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nwit:inventory-mapping-attributes?container/nwit:ne-ref?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:contained-chassis?list/nil:ne-ref?leaf",
         "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:a-end?container/nwi-passive:ne-ref?leaf",
@@ -5754,7 +5754,7 @@ Ids or nonoverlapping VLAN ranges.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tag?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:outer-tag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tag?leaf" .
 
 ex:outer-tpid a owl:ObjectProperty ;
@@ -5765,7 +5765,7 @@ tag.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range ieeeDoTy2:dot1q-vlan-type ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tpid?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:outer-tpid?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tpid?leaf" .
 
 ex:parent a owl:ObjectProperty ;
@@ -5871,7 +5871,7 @@ ex:port-number a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:port-number?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:port-number?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:port-number?leaf-list" .
 
 ex:port-ref a owl:ObjectProperty ;
@@ -5885,7 +5885,7 @@ component.""" ;
     rdfs:isDefinedBy modu:ietf-network-inventory-topology ;
     rdfs:range nwiComps:component ;
     prov:wasAttributedTo modu:ietf-network-inventory-topology ;
-    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nwit:inventory-mapping-attributes?container/nwi:port-ref?leaf" .
+    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nwit:inventory-mapping-attributes?container/nwit:port-ref?leaf" .
 
 ex:port-type a owl:ObjectProperty ;
     rdfs:label "port-type" ;
@@ -5953,7 +5953,7 @@ contains a source and a destination.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedLong ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container/l2t:rate?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:rate?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:rate?leaf" .
 
 ex:relative-position a owl:DatatypeProperty ;
@@ -6140,7 +6140,7 @@ ex:timestamp a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:dateTime ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:timestamp?leaf",
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:timestamp?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:timestamp?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:timestamp?leaf" .
 
@@ -6715,7 +6715,7 @@ implementations where the Interfaces Group MIB
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:unnumbered-id?leaf-list",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:unnumbered-id?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:unnumbered-id?leaf-list" .
 
 ex:uri a owl:DatatypeProperty ;
@@ -6758,11 +6758,11 @@ ex:uuid a owl:DatatypeProperty ;
     rdfs:domain sharedDomain:uuid ;
     rdfs:range xsd:string ;
     prov:wasDerivedFrom "hw:hardware?container/hw:component?list/hw:uuid?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nwi:uuid?leaf",
-        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nwi:uuid?leaf",
-        "nwi:network-inventory?container/nwi-passive:cable?list/nwi:uuid?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi:uuid?leaf",
-        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi:uuid?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:uuid?leaf",
+        "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:uuid?leaf",
+        "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:uuid?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list/nwi-passive:uuid?leaf",
+        "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:uuid?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:components?container/nwi:component?list/nwi:uuid?leaf",
         "nwi:network-inventory?container/nwi:network-elements?container/nwi:network-element?list/nwi:uuid?leaf" .
 
@@ -6777,7 +6777,7 @@ the geodetic-system.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:velocity?container/geo:v-east?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:velocity?container/nil:v-east?leaf" .
 
 ex:v-north a owl:DatatypeProperty ;
     rdfs:label "v-north" ;
@@ -6789,7 +6789,7 @@ true north as defined by the geodetic-system.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:velocity?container/geo:v-north?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:velocity?container/nil:v-north?leaf" .
 
 ex:v-up a owl:DatatypeProperty ;
     rdfs:label "v-up" ;
@@ -6801,7 +6801,7 @@ center of mass.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:velocity?container/geo:v-up?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:velocity?container/nil:v-up?leaf" .
 
 ex:valid-until a owl:DatatypeProperty ;
     rdfs:label "valid-until" ;
@@ -6816,7 +6816,7 @@ expiration time.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:dateTime ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:valid-until?leaf",
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:valid-until?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:valid-until?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:valid-until?leaf" .
 
@@ -6900,7 +6900,7 @@ ex:vni-id a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:vxlan?container/l2t:vni-id?leaf",
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:vxlan?container/l2t-s:vni-id?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:vxlan?container/l2t:vni-id?leaf" .
 
 ex:width a owl:DatatypeProperty ;
@@ -6923,7 +6923,7 @@ ex:x a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:x?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:x?leaf" .
 
 ex:y a owl:DatatypeProperty ;
     rdfs:label "y" ;
@@ -6934,7 +6934,7 @@ ex:y a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:y?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:y?leaf" .
 
 ex:yangNamespace a owl:AnnotationProperty ;
     rdfs:label "yangNamespace" ;
@@ -6961,7 +6961,7 @@ ex:z a owl:DatatypeProperty ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     rdfs:range xsd:decimal ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:z?leaf" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:z?leaf" .
 
 grpGeo:geo-location a owl:Class ;
     rdfs:label "geo-location" ;
@@ -7217,7 +7217,7 @@ nws-net:l2-topology-attributes a owl:Class ;
     rdfs:subClassOf sharedDomain:flags,
         sharedDomain:name ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/l2t:l2-topology-attributes?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/l2t-s:l2-topology-attributes?container" .
 
 nws-link:destination a owl:Class ;
     rdfs:label "destination" ;
@@ -7242,7 +7242,7 @@ nws-link:l2-link-attributes a owl:Class ;
         sharedDomain:name,
         sharedDomain:rate ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t:l2-link-attributes?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container" .
 
 nws-link:source a owl:Class ;
     rdfs:label "source" ;
@@ -7273,7 +7273,7 @@ netwTy:l2-topology a owl:Class ;
 L2 Network Topology.""" ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:network-types?container/l2t:l2-topology?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:network-types?container/l2t-s:l2-topology?container" .
 
 nw-s-node:l2-node-attributes a owl:Class ;
     rdfs:label "l2-node-attributes" ;
@@ -7287,7 +7287,7 @@ nw-s-node:l2-node-attributes a owl:Class ;
         sharedDomain:management-vlan,
         sharedDomain:name ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t:l2-node-attributes?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container" .
 
 nw-s-node:supporting-node a owl:Class ;
     rdfs:label "supporting-node" ;
@@ -7311,7 +7311,7 @@ l2TePoAt:vxlan a owl:Class ;
     rdfs:isDefinedBy modu:ietf-l2-topology-state ;
     rdfs:subClassOf sharedDomain:vni-id ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:vxlan?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:vxlan?container" .
 
 nw-s-tp:supporting-termination-point a owl:Class ;
     rdfs:label "supporting-termination-point" ;
@@ -7702,7 +7702,7 @@ nw-s-tp:l2-termination-point-attributes a owl:Class ;
         sharedDomain:port-number,
         sharedDomain:unnumbered-id ;
     prov:wasAttributedTo modu:ietf-l2-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t:l2-termination-point-attributes?container" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container" .
 
 netLink:inventory-mapping-attributes a owl:Class ;
     rdfs:label "inventory-mapping-attributes" ;
@@ -8444,7 +8444,7 @@ nwiGeo:reference-frame a owl:Class ;
     rdfs:comment "The Frame of Reference for the location values." ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container" .
 
 nwiRefFrame:geodetic-system a owl:Class ;
     rdfs:label "geodetic-system" ;
@@ -8452,7 +8452,7 @@ nwiRefFrame:geodetic-system a owl:Class ;
     rdfs:comment "The geodetic system of the location data." ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:reference-frame?container/geo:geodetic-system?container" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:reference-frame?container/nil:geodetic-system?container" .
 
 nwiGeo:velocity a owl:Class ;
     rdfs:label "velocity" ;
@@ -8463,7 +8463,7 @@ formula to convert these values to speed and heading, see
 RFC 9179.""" ;
     rdfs:isDefinedBy modu:ietf-ni-location ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container/geo:velocity?container" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container/nil:velocity?container" .
 
 nws-net:node a owl:Class ;
     rdfs:label "node" ;
@@ -8922,7 +8922,7 @@ somewhere in a universe.""" ;
         sharedDomain:timestamp,
         sharedDomain:valid-until ;
     prov:wasAttributedTo modu:ietf-ni-location ;
-    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/geo:geo-location?container" .
+    prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:geo-location?container" .
 
 nwiComps:component a owl:Class ;
     rdfs:label "component" ;

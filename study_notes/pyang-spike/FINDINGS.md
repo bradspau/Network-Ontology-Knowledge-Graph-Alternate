@@ -138,3 +138,17 @@ Adopt the RFC namespace (`c.i_module`'s prefix) in `prov:wasDerivedFrom`. Checke
 * Cost: at least 122 of 868 provenance literals in the combined output change (segments of grouping
   nodes, e.g. `.../nil:location?list/nwi:alias?leaf` → `nil:alias?leaf`); the committed outputs are
   regenerated once and the README's provenance examples rechecked. The ABox does not use provenance.
+
+## Outcome (noka-71p.2)
+
+The converter now walks pyang's validated tree; 620 lines removed, 286 added (4,941 → 4,611). Gone:
+`GroupingResolver`, `GroupingContextTracker`, `_process_uses_in_container`, `_apply_edit` / `_push_edit` /
+`_add_synthetic_edit`, `_apply_features`, `_apply_deviations` / `_apply_deviate`, the augment target search
+(`_augment_target_path`, `_augment_choice_target`, `_path_is_subsequence`, `_augments_of`, `_augment_in_uses`)
+and the three `substmts` finders. Findings 1–4 handled as planned (feature closure into `ctx.features`;
+uses-copied `when` / `if-feature` removed from the copies; scoping reads `top`; `prune()`).
+
+Against the committed outputs: SHACL isomorphic, TBox triples unchanged except `prov:wasDerivedFrom` literals
+(78 in the combined TBox, 3 / 5 / 8 in the SIMAP ones), which differ only in prefixes (RFC namespace).
+`compare_trees.py` agrees node for node except its two known cases (its pyang side has no feature closure and
+keeps the copied uses `when`).

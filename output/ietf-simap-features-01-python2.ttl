@@ -444,9 +444,9 @@ network.""" ;
     rdfs:range sharedRange:network-ref ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nt:link?list/nt:supporting-link?list/nt:network-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:network-ref?leaf",
-        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/nw:network-ref?leaf",
+        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/st:network-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nw:supporting-node?list/nw:network-ref?leaf",
-        "nw:networks?container/nw:network?list/nw:node?list/st:linked-node?list/nw:network-ref?leaf",
+        "nw:networks?container/nw:network?list/nw:node?list/st:linked-node?list/st:network-ref?leaf",
         "nw:networks?container/nw:network?list/nw:supporting-network?list/nw:network-ref?leaf" .
 
 ex:node-id a owl:DatatypeProperty ;
@@ -471,9 +471,9 @@ contains them.""" ;
     rdfs:domain sharedDomain:node-ref ;
     rdfs:range sharedRange:node-ref ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:node-ref?leaf",
-        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/nw:node-ref?leaf",
+        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/st:node-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nw:supporting-node?list/nw:node-ref?leaf",
-        "nw:networks?container/nw:network?list/nw:node?list/st:linked-node?list/nw:node-ref?leaf" .
+        "nw:networks?container/nw:network?list/nw:node?list/st:linked-node?list/st:node-ref?leaf" .
 
 ex:rank a owl:DatatypeProperty ;
     rdfs:label "rank" ;
@@ -537,7 +537,7 @@ be in a different topology).""" ;
     rdfs:range nw-node:termination-point ;
     prov:wasAttributedTo modu:ietf-network-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:tp-ref?leaf",
-        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/nt:tp-ref?leaf" .
+        "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/st:tp-ref?leaf" .
 
 inetIpVer:ipv4 a inetTypes:ip-version,
         owl:NamedIndividual ;

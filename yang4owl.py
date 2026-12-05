@@ -61,7 +61,7 @@ import shutil
 import tempfile
 
 try:
-    from pyang import context, repository, statements as pyang_statements
+    from pyang import context, error, repository
 except ImportError:
     print("ERROR: pyang not found. Install with: pip install pyang")
     sys.exit(1)
@@ -1186,71 +1186,6 @@ class EnhancedLeafrefResolver:
                 return (candidate_path, self.class_paths[candidate_path])
         return None
 
-class GroupingResolver:
-    def __init__(self, modules: Dict[str, Any]):
-        self.modules = modules
-        self.groupings: Dict[str, Any] = {}
-        self._collect_all_groupings()
-
-    def _collect_all_groupings(self) -> None:
-        for module_name, module in self.modules.items():
-            mod_clean = extract_module_name(module_name)
-            if hasattr(module, 'substmts'):
-                for stmt in module.substmts:
-                    if hasattr(stmt, 'keyword') and stmt.keyword == 'grouping':
-                        group_name = stmt.arg
-                        self.groupings[f"{mod_clean}:{group_name}"] = stmt
-            if hasattr(module, 'i_groupings') and module.i_groupings:
-                for group_name, group_stmt in module.i_groupings.items():
-                    self.groupings[f"{mod_clean}:{group_name}"] = group_stmt
-
-    def get_grouping(self, grouping_name: str, target_module: str) -> Optional[Any]:
-        clean_name = grouping_name.split(':')[-1]
-        key = f"{target_module}:{clean_name}"
-        return self.groupings.get(key)
-
-    def get_grouping_children(self, grouping_name: str, target_module: str) -> List[Tuple[str, Any, str]]:
-        clean_name = grouping_name.split(':')[-1]
-        key = f"{target_module}:{clean_name}"
-        grouping = self.groupings.get(key)
-        
-        if not grouping or not hasattr(grouping, 'substmts'): return []
-        children = []
-        for sub in grouping.substmts:
-            if hasattr(sub, 'keyword') and hasattr(sub, 'arg'):
-                if sub.keyword in ('leaf', 'leaf-list', 'container', 'list', 'choice', 'rpc', 'notification', 'action', 'uses', 'anydata', 'anyxml'):
-                    children.append((sub.arg, sub, sub.keyword))
-        return children
-
-    def get_grouping_description(self, grouping_name: str, target_module: str) -> Optional[str]:
-        clean_name = grouping_name.split(':')[-1]
-        key = f"{target_module}:{clean_name}"
-        grouping = self.groupings.get(key)
-        
-        if not grouping or not hasattr(grouping, 'substmts'): return None
-        for sub in grouping.substmts:
-            if hasattr(sub, 'keyword') and sub.keyword == 'description':
-                return sub.arg if hasattr(sub, 'arg') else None
-        return None
-
-class GroupingContextTracker:
-    def __init__(self):
-        self.uses_stack: List[Tuple[str, str]] = []
-        self.expanded_uses: Set[str] = set()
-
-    def push_grouping_context(self, grouping_name: str, context_path: str) -> None:
-        context_id = f"{grouping_name}@{context_path}"
-        if context_id not in self.expanded_uses:
-            self.uses_stack.append((grouping_name, context_path))
-            self.expanded_uses.add(context_id)
-
-    def pop_grouping_context(self) -> Optional[Tuple[str, str]]:
-        if self.uses_stack: return self.uses_stack.pop()
-        return None
-
-    def is_circular_reference(self, grouping_name: str) -> bool:
-        return any(name == grouping_name for name, _ in self.uses_stack)
-
 class YANGToOWL:
     def __init__(self, yang_dir: str, base_uri: str = "http://example.org/ontology/", raw_mode: bool = False,
                  features: Optional[Dict[str, Set[str]]] = None):
@@ -1304,12 +1239,9 @@ class YANGToOWL:
         self.augment_targets: Dict[str, Dict] = {}
         self.module_namespaces: Dict[str, str] = {}
         self.current_module_name: Optional[str] = None
-        self._grouping_scope_module: Optional[str] = None  # module defining the grouping being expanded
         self.identity_resolver: Optional[IdentityResolver] = None
         self.identity_class_uris: Dict[str, URIRef] = {}
         self.leafref_resolver: Optional[EnhancedLeafrefResolver] = None
-        self.grouping_resolver: Optional[GroupingResolver] = None
-        self.grouping_context_tracker: Optional[GroupingContextTracker] = None
         self.grouping_class_uris: Dict[str, URIRef] = {}
         self.rpc_classes: Dict[str, URIRef] = {}
         self.feature_classes: Dict[str, URIRef] = {}
@@ -1341,9 +1273,9 @@ class YANGToOWL:
         if self.current_module_name in self.module_prefixes and self.module_prefixes[self.current_module_name] == prefix:
             return self.current_module_name
         
-        root_module = getattr(stmt, 'i_module', None)
-        if not root_module and hasattr(stmt, 'top'):
-            root_module = stmt.top
+        # Prefixes are scoped by the module (or submodule) the statement is written in (top), also for a
+        # node pyang copied out of a grouping, whose i_module is the module of the uses.
+        root_module = getattr(stmt, 'top', None) or getattr(stmt, 'i_module', None)
             
         if root_module and hasattr(root_module, 'substmts'):
             # A module's own prefix refers to the module itself (e.g. 'ianahw:' inside iana-hardware).
@@ -1401,30 +1333,6 @@ class YANGToOWL:
                 return r.arg != 'false'
         return True
 
-    def _find_schema_child(self, node: Any, name: str) -> Optional[Any]:
-        """The schema child called `name` of node (data node, choice or case), looking through choice/case
-        and uses -> grouping; None if not found."""
-        seen = set()
-        def search(n: Any) -> Optional[Any]:
-            if id(n) in seen:
-                return None
-            seen.add(id(n))
-            for sub in getattr(n, 'substmts', []) or []:
-                kw = getattr(sub, 'keyword', None)
-                if kw in ('leaf', 'leaf-list', 'container', 'list', 'choice', 'case', 'anydata', 'anyxml') \
-                        and sub.arg.split(':')[-1] == name:
-                    return sub
-                if kw in ('choice', 'case'):
-                    hit = search(sub)
-                    if hit is not None: return hit
-                if kw == 'uses':
-                    grp = getattr(sub, 'i_grouping', None) or self._resolve_uses_grouping(sub)
-                    if grp is not None:
-                        hit = search(grp)
-                        if hit is not None: return hit
-            return None
-        return search(node)
-
     def _descendant_property_path(self, node: Any, class_path: str, nodeid: str) -> Optional[str]:
         """SPARQL property path from an instance of node's class to a descendant leaf named by a descendant
         schema node identifier (e.g. 'a/b/leaf'): containment links for containers/lists, nothing for
@@ -1432,7 +1340,7 @@ class YANGToOWL:
         steps = [s.split(':')[-1] for s in nodeid.split('/') if s]
         path, cur, cur_path = [], node, class_path
         for i, step in enumerate(steps):
-            child = self._find_schema_child(cur, step)
+            child = self._schema_child(cur, step)
             if child is None:
                 return None
             if i == len(steps) - 1:
@@ -1446,65 +1354,13 @@ class YANGToOWL:
             cur = child
         return "/".join(path)
 
-    def _find_leaf_in(self, node: Any, name: str) -> Optional[Any]:
-        """The leaf/leaf-list called `name` among the data children of node (through choice/case and
-        uses -> grouping); None if not found."""
-        seen = set()
-        def search(n: Any) -> Optional[Any]:
-            if id(n) in seen:
-                return None
-            seen.add(id(n))
-            for sub in getattr(n, 'substmts', []) or []:
-                kw = getattr(sub, 'keyword', None)
-                if kw in ('leaf', 'leaf-list') and sub.arg.split(':')[-1] == name:
-                    return sub
-                if kw in ('choice', 'case'):
-                    hit = search(sub)
-                    if hit is not None: return hit
-                if kw == 'uses':
-                    grp = getattr(sub, 'i_grouping', None) or self._resolve_uses_grouping(sub)
-                    if grp is not None:
-                        hit = search(grp)
-                        if hit is not None: return hit
-            return None
-        return search(node)
-
     def _find_sibling_leaf(self, stmt: Any, name: str) -> Optional[Any]:
-        """The leaf/leaf-list called `name` among the data siblings of stmt (looking through choice/case,
-        and uses -> grouping); None if not found."""
-        parent = getattr(stmt, 'parent', None)
+        """The leaf/leaf-list called `name` among the data siblings of stmt (through choice/case); None if
+        not found."""
+        parent = self._schema_up(stmt)
         while parent is not None and parent.keyword in ('choice', 'case'):
-            parent = getattr(parent, 'parent', None)
-        if parent is None:
-            return None
-        seen = set()
-        def search(node: Any) -> Optional[Any]:
-            if id(node) in seen:
-                return None
-            seen.add(id(node))
-            for sub in getattr(node, 'substmts', []) or []:
-                kw = getattr(sub, 'keyword', None)
-                if kw in ('leaf', 'leaf-list') and sub.arg.split(':')[-1] == name:
-                    return sub
-                if kw in ('choice', 'case'):
-                    hit = search(sub)
-                    if hit is not None: return hit
-                if kw == 'uses':
-                    grp = getattr(sub, 'i_grouping', None) or self._resolve_uses_grouping(sub)
-                    if grp is not None:
-                        hit = search(grp)
-                        if hit is not None: return hit
-            return None
-        return search(parent)
-
-    def _resolve_uses_grouping(self, uses_stmt: Any) -> Optional[Any]:
-        """Grouping statement a 'uses' refers to (pyang validation, which sets i_grouping, is not run)."""
-        arg = getattr(uses_stmt, 'arg', '') or ''
-        if ':' in arg:
-            mod = self._get_target_module_from_prefix(uses_stmt, arg.split(':')[0])
-        else:
-            mod = self._get_typedef_module(uses_stmt)
-        return self.grouping_resolver.get_grouping(arg, mod) if self.grouping_resolver else None
+            parent = self._schema_up(parent)
+        return self._schema_child(parent, name, leaf_only=True) if parent is not None else None
 
     def _xpath_identity(self, stmt: Any, ident: str) -> URIRef:
         """Identity named in a must/when XPath. An unprefixed name means the module containing the
@@ -1517,7 +1373,7 @@ class YANGToOWL:
         idmap = self.identity_resolver.identity_map
         if f"{own}:{ident}" in idmap:
             return uri
-        module = getattr(stmt, 'i_module', None) or getattr(stmt, 'top', None)
+        module = getattr(stmt, 'top', None) or getattr(stmt, 'i_module', None)
         imported = {extract_module_name(i.arg) for i in (module.search('import') if module is not None else [])}
         hits = [k for k in idmap if k.split(':', 1)[1] == ident and k.split(':', 1)[0] in imported]
         if len(hits) == 1:
@@ -1718,7 +1574,7 @@ class YANGToOWL:
 
     def _get_identity_uri(self, stmt: Any, identity_name: str) -> URIRef:
         clean_name = identity_name.split(':')[-1]
-        target_mod = self._grouping_scope_module or self.current_module_name
+        target_mod = self.current_module_name
         if ':' in identity_name:
             # Prefixed base: resolve via the imports of the module that contains stmt.
             prefix = identity_name.split(':')[0]
@@ -1733,16 +1589,18 @@ class YANGToOWL:
 
     def _get_grouping_uri(self, stmt: Any, grouping_name: str) -> URIRef:
         clean_name = grouping_name.split(':')[-1]
-        target_mod = self._grouping_scope_module or self.current_module_name
+        target_mod = self._get_typedef_module(stmt)
         if ':' in grouping_name:
             prefix = grouping_name.split(':')[0]
             target_mod = self._get_target_module_from_prefix(stmt, prefix)
         return self.ex[f"grouping/{target_mod}/{clean_name}"]
 
     def _get_typedef_module(self, typedef_stmt: Any) -> str:
-        if hasattr(typedef_stmt, 'i_module') and typedef_stmt.i_module:
-            return extract_module_name(typedef_stmt.i_module.arg)
-            
+        """The module a statement is written in (a submodule maps to its module): unprefixed references in it
+        (typedefs, identities, groupings, features) resolve there, wherever a uses puts the node (7.13)."""
+        top = getattr(typedef_stmt, 'top', None)
+        if top is not None and getattr(top, 'keyword', None) in ('module', 'submodule'):
+            return extract_module_name(top.arg)
         current = getattr(typedef_stmt, 'parent', None)
         while current:
             if hasattr(current, 'keyword') and current.keyword in ('module', 'submodule'):
@@ -1797,15 +1655,12 @@ class YANGToOWL:
 
         self._register_submodules()
 
-        log.info("[Step 1b] Applying features (if-feature) and deviations...")
-        self._apply_features()
-        self._apply_deviations()
+        log.info("[Step 1b] Validating with pyang (uses, refine, augment, deviations, features)...")
+        self._validate_schema()
 
         log.info("[Step 2] Initializing resolvers...")
         self.identity_resolver = IdentityResolver(self.resolver.modules)
         self.leafref_resolver = EnhancedLeafrefResolver(self.resolver.modules, self.class_paths, self.ex)
-        self.grouping_resolver = GroupingResolver(self.resolver.modules)
-        self.grouping_context_tracker = GroupingContextTracker()
 
         log.info("[Step 3] Registering module namespaces...")
         self._register_module_namespaces()
@@ -2041,8 +1896,13 @@ class YANGToOWL:
                 self.module_prefixes[module_name] = prefix
 
     def _process_grouping_definitions(self) -> None:
-        if not self.grouping_resolver: return
-        for key, grouping_stmt in self.grouping_resolver.groupings.items():
+        """Each top-level grouping (a submodule's belong to its module) as an abstract class, which the
+        classes using it specialise (rdfs:subClassOf)."""
+        groupings: Dict[str, Any] = {}
+        for key, module in self.resolver.modules.items():
+            for g in module.search('grouping'):
+                groupings[f"{extract_module_name(key)}:{g.arg}"] = g
+        for key, grouping_stmt in groupings.items():
             mod_name, grouping_name = key.split(':', 1)
             grouping_uri = self.ex[f"grouping/{mod_name}/{grouping_name}"]
             self.graph.add((grouping_uri, RDF.type, OWL.Class))
@@ -2050,9 +1910,9 @@ class YANGToOWL:
             self.graph.add((grouping_uri, RDFS.comment, Literal(f"Grouping definition: {grouping_name}")))
             self.grouping_class_uris[key] = grouping_uri
             self.grouping_count += 1
-            desc = self.grouping_resolver.get_grouping_description(grouping_name, mod_name)
-            if desc:
-                self.graph.add((grouping_uri, RDFS.comment, Literal(desc)))
+            desc = grouping_stmt.search_one('description')
+            if desc is not None and desc.arg:
+                self.graph.add((grouping_uri, RDFS.comment, Literal(desc.arg)))
 
     def _shape_uri_for_class(self, class_uri: URIRef) -> URIRef:
         return URIRef(str(class_uri) + "/shape")
@@ -2152,10 +2012,13 @@ SELECT $this WHERE {{
             elif keyword == 'identity': self._process_identity(stmt)
             elif keyword == 'rpc': self._process_rpc(stmt)
             elif keyword == 'notification': self._process_notification(stmt)
-            elif keyword in ('container', 'list', 'leaf', 'leaf-list', 'anydata', 'anyxml', 'choice', 'uses'):
-                self._process_top_node(stmt)
             elif keyword == 'augment':
                 self.deferred_augments.append((self.current_module_name, stmt))
+        if module.keyword == 'module':
+            # top-level data nodes, the included submodules' too (pyang puts them in the module's i_children)
+            tops = [c for c in module.i_children if c.keyword not in ('rpc', 'notification')]
+            self._convert_children(tops, [], [s for s in module.substmts if s.keyword == 'uses'],
+                                   f"/{self.current_module_name}", None, "")
 
     def _default_value(self, value: str, range_uri: Any, type_stmt: Any, src: Any) -> Any:
         """A YANG default as an RDF term of the leaf's value space: typed literal, enum individual or identity."""
@@ -2173,12 +2036,8 @@ SELECT $this WHERE {{
     def _process_top_node(self, stmt: Any) -> None:
         """A data definition at module level (also from a module-level uses or choice, 7.1)."""
         keyword = getattr(stmt, 'keyword', None)
-        if keyword in ('uses', 'choice'):
-            mpath = f"/{self.current_module_name}"
-            if keyword == 'uses':
-                self._process_uses_in_container(stmt, mpath, None)
-            else:
-                self._process_choice(stmt, mpath, None)
+        if keyword == 'choice':
+            self._process_choice(stmt, f"/{self.current_module_name}", None)
             return
         if keyword not in ('container', 'list', 'leaf', 'leaf-list', 'anydata', 'anyxml'):
             return
@@ -2204,7 +2063,7 @@ SELECT $this WHERE {{
     def _process_anydata(self, stmt: Any, path: str, parent_uri: Optional[URIRef], parent_prov: str = "") -> None:
         """anydata / anyxml: an unknown subtree, kept as one literal (anyxml as rdf:XMLLiteral, anydata as
         rdf:JSON, its RFC 7951 encoding), with the node's cardinality and must/when."""
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt):
+        if not hasattr(stmt, 'arg'):
             return
         name = stmt.arg
         uri = self.ex[self._leaf_property_name(name, 'datatype')]
@@ -2235,7 +2094,7 @@ SELECT $this WHERE {{
     def _process_operation(self, stmt: Any, kind: str, class_path: str, class_uri: URIRef) -> None:
         """An action (7.15) or a notification inside a data node (7.16): a stub class like a top-level rpc /
         notification, linked to the data class it is defined on by ex:operationOf."""
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt):
+        if not hasattr(stmt, 'arg'):
             return
         uri = self.ex[f"{kind}{class_path}/{stmt.arg}"]
         self.graph.add((uri, RDF.type, OWL.Class))
@@ -2427,14 +2286,12 @@ SELECT $this WHERE {{
         choice is registered with the predicates each case contributes, so that _emit_choice_constraints can
         require at most one case present, at least one for a mandatory choice, and a case's mandatory nodes
         only while that case is present. A choice nested in a case depends on that case."""
-        if not hasattr(choice_stmt, 'substmts') or self._feature_disabled(choice_stmt):
-            return
+        cases = [c for c in choice_stmt.i_children
+                 if getattr(c, 'i_augment', None) is None or c.i_augment.parent.keyword == 'uses']
         if parent_uri is None:
             # a choice at module level: no parent instance to constrain; its nodes are top-level nodes
-            for sub in choice_stmt.substmts:
-                kids = list(sub.substmts or []) if getattr(sub, 'keyword', None) == 'case' else [sub]
-                for k in kids:
-                    self._process_top_node(k)
+            for case in cases:
+                self._convert_node_children(case, parent_path, None, parent_prov)
             return
         key = (parent_path, choice_stmt.arg.split(':')[-1])
         dflt = choice_stmt.search_one('default')
@@ -2450,40 +2307,23 @@ SELECT $this WHERE {{
         entry['outer'] = outer[:2] if outer else None
         if entry['mandatory'] and outer is None:
             self.mandatory_classes.add(parent_uri)
-        for sub in choice_stmt.substmts:
-            kw = getattr(sub, 'keyword', None)
-            if kw == 'case':
-                self._process_case(key, sub.arg, list(sub.substmts or []), sub, parent_path, parent_uri, parent_prov)
-            elif kw in ('container', 'leaf', 'list', 'leaf-list', 'anydata', 'anyxml', 'choice', 'uses'):
-                # shorthand: the node is its own case, named after it (7.9.2)
-                self._process_case(key, sub.arg.split(':')[-1], [sub], None, parent_path, parent_uri, parent_prov)
+        # pyang's i_children are cases; a shorthand node (7.9.2) sits in an implicit case named after it.
+        # Cases a top-level augment adds are converted by the augment pass.
+        for case in cases:
+            self._process_case(key, case.arg, case.i_children, case, parent_path, parent_uri, parent_prov)
 
     def _process_case(self, key: Tuple[str, str], case_name: str, children: List[Any], case_stmt: Any,
-                      parent_path: str, parent_uri: URIRef, parent_prov: str = "") -> None:
-        """Convert a case's nodes onto the parent class and record what they contribute to the case."""
+                      parent_path: str, parent_uri: URIRef, parent_prov: str = "", augment: Any = None) -> None:
+        """Convert a case's nodes onto the parent class and record what they contribute to the case.
+        case_stmt None: nodes an augment adds to an existing case."""
         entry = self.choice_registry[key]
-        if case_stmt is not None and self._feature_disabled(case_stmt):
-            return
         before = self._contribution_snapshot(parent_path, parent_uri)
         self._case_stack.append((key, case_name, parent_uri))
+        holder = case_stmt if case_stmt is not None else augment
         try:
-            for child in children:
-                kw = getattr(child, 'keyword', None)
-                child_path = self._normalize_path(f"{parent_path}/{child.arg}") if getattr(child, 'arg', None) else parent_path
-                if kw == 'leaf':
-                    self._process_leaf(child, child_path, parent_uri, parent_prov)
-                elif kw == 'leaf-list':
-                    self._process_leaf_list(child, child_path, parent_uri, parent_prov)
-                elif kw == 'container':
-                    self._process_container(child, child_path, parent_uri, parent_prov)
-                elif kw == 'list':
-                    self._process_list(child, child_path, parent_uri, parent_prov)
-                elif kw == 'uses':
-                    self._process_uses_in_container(child, parent_path, parent_uri)
-                elif kw == 'choice':
-                    self._process_choice(child, parent_path, parent_uri, parent_prov)
-                else:
-                    self._process_other_child(child, parent_path, parent_uri, parent_prov)
+            self._convert_children(children, self._uses_base(case_stmt) if case_stmt is not None else [],
+                                   [s for s in holder.substmts if s.keyword == 'uses'],
+                                   parent_path, parent_uri, parent_prov, augment=augment)
         finally:
             self._case_stack.pop()
         kids, props = self._contribution_snapshot(parent_path, parent_uri)
@@ -2533,7 +2373,7 @@ SELECT $this WHERE {{
                 f"'{label}' is required ({n}) when case '{case}' of choice '{key[1]}' is present")
 
     def _process_container(self, stmt: Any, path: str, parent_uri: Optional[URIRef] = None, parent_prov: str = "") -> URIRef:
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt): return URIRef("")
+        if not hasattr(stmt, 'arg'): return URIRef("")
         name = stmt.arg
         full_path = path
         uri = self.ex[full_path.lstrip('/')]
@@ -2568,26 +2408,7 @@ SELECT $this WHERE {{
         self.processed.add(full_path)
         self._annotate_if_feature(stmt, uri)
 
-        if hasattr(stmt, 'substmts'):
-            for sub in stmt.substmts:
-                if not hasattr(sub, 'keyword'): continue
-                keyword = sub.keyword
-                normalized_child_path = self._normalize_path(f"{full_path}/{sub.arg}") if hasattr(sub, 'arg') else full_path
-                
-                if keyword == 'container':
-                    self._process_container(sub, normalized_child_path, uri, full_prov)
-                elif keyword == 'list':
-                    self._process_list(sub, normalized_child_path, uri, full_prov)
-                elif keyword == 'leaf':
-                    self._process_leaf(sub, normalized_child_path, uri, full_prov)
-                elif keyword == 'leaf-list':
-                    self._process_leaf_list(sub, normalized_child_path, uri, full_prov)
-                elif keyword == 'uses':
-                    self._process_uses_in_container(sub, full_path, uri)
-                elif keyword == 'choice':
-                    self._process_choice(sub, full_path, uri, full_prov)
-                else:
-                    self._process_other_child(sub, full_path, uri, full_prov)
+        self._convert_node_children(stmt, full_path, uri, full_prov)
 
         parent_path = full_path.rsplit('/', 1)[0]
         link_uri = None
@@ -2728,7 +2549,7 @@ SELECT $this WHERE {{
         log.info(f"  ✓ Leaf properties marked owl:deprecated (all contributing leaves deprecated): {count}")
 
     def _process_list(self, stmt: Any, path: str, parent_uri: Optional[URIRef] = None, parent_prov: str = "") -> None:
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt): return
+        if not hasattr(stmt, 'arg'): return
         name = stmt.arg
         full_path = path
         uri = self.ex[full_path.lstrip('/')]
@@ -2771,25 +2592,7 @@ SELECT $this WHERE {{
             self.graph.add((prop_uri, RDFS.domain, parent_uri))
             self.graph.add((prop_uri, RDFS.range, uri))
 
-        if hasattr(stmt, 'substmts'):
-            for sub in stmt.substmts:
-                if not hasattr(sub, 'keyword'): continue
-                normalized_child_path = f"{full_path}/{sub.arg}" if hasattr(sub, 'arg') and sub.arg else full_path
-                
-                if sub.keyword == 'leaf':
-                    self._process_leaf(sub, normalized_child_path, uri, full_prov)
-                elif sub.keyword == 'leaf-list':
-                    self._process_leaf(sub, normalized_child_path, uri, full_prov, is_leaf_list=True)
-                elif sub.keyword == 'container':
-                    self._process_container(sub, normalized_child_path, uri, full_prov)
-                elif sub.keyword == 'list':
-                    self._process_list(sub, normalized_child_path, uri, full_prov)
-                elif sub.keyword == 'choice':
-                    self._process_choice(sub, full_path, uri, full_prov)
-                elif sub.keyword == 'uses':
-                    self._process_uses_in_container(sub, full_path, uri)
-                else:
-                    self._process_other_child(sub, full_path, uri, full_prov)
+        self._convert_node_children(stmt, full_path, uri, full_prov)
 
         parent_path = full_path.rsplit('/', 1)[0]
         parent_link = self._child_link(parent_path, full_path) if (parent_uri is not None and parent_path in self.class_paths) else None
@@ -2800,7 +2603,7 @@ SELECT $this WHERE {{
             # 'key required' shape and the uniqueness query matched nothing.)
             key_uris = []
             for k in key_names:
-                leaf = self._find_leaf_in(stmt, k.split(':')[-1])
+                leaf = self._schema_child(stmt, k.split(':')[-1], leaf_only=True)
                 info = self._leaf_type_info(leaf) if leaf is not None else None
                 if info is None:
                     log.warning(f"  ⚠ key leaf '{k}' of list {name} not found; using ex:{k}")
@@ -2864,7 +2667,7 @@ SELECT $this WHERE {{
 
 
     def _process_leaf(self, stmt: Any, path: str, parent_uri: Optional[URIRef] = None, parent_prov: str = "", is_leaf_list: bool = False) -> None:
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt): return
+        if not hasattr(stmt, 'arg'): return
         name = stmt.arg
         full_path = path
         current_segment = self._get_prov_segment(stmt)
@@ -3059,52 +2862,37 @@ SELECT $this WHERE {{
                                         prop_shape=self._property_shape_uri(parent_uri, prop_name) if parent_uri else None)
 
 
-    def _process_leaf_list(self, stmt: Any, path: str, parent_uri: Optional[URIRef] = None, parent_prov: str = "") -> None:
-        self._process_leaf(stmt, path, parent_uri, parent_prov, is_leaf_list=True)
+    def _augment_target(self, stmt: Any) -> Optional[Tuple[str, Optional[Tuple[Tuple[str, str], Optional[str]]]]]:
+        """(class path of the augment's target, (choice key, case or None) when it targets a choice or a case
+        of one), from pyang's resolved target node (7.17); None if pyang could not resolve it."""
+        target = getattr(stmt, 'i_target_node', None)
+        if target is None:
+            return None
+        path = self._class_path(target)
+        if target.keyword == 'choice':
+            return path, ((path, target.arg), None)
+        if target.keyword == 'case':
+            return path, ((path, target.parent.arg), target.arg)
+        return path, None
 
-    def _augment_target_path(self, stmt: Any) -> Tuple[str, bool]:
-        """(class path of the augment target, whether that class exists yet). The path is rooted at the
-        module of the target's first node (e.g. /nw:networks/... -> /ietf-network/networks/...,
-        /nw-s:networks/... -> /ietf-network-state/networks/...). If the exact path isn't registered, a
-        registered path *in the same module tree* ending with it is accepted (augment paths can include
-        choice/case nodes, which class paths leave out). Never another module's tree: matching any path that
-        merely ended with the target attached config-tree augments to the -state tree."""
-        raw_path = stmt.arg
-        parts = [p for p in raw_path.split('/') if p]
-        target_module_name = self.current_module_name
-        if parts and ':' in parts[0]:
-            target_module_name = self._get_target_module_from_prefix(stmt, parts[0].split(':')[0])
-        clean_path = re.sub(r'/+', '/', re.sub(r'[a-zA-Z0-9_-]+:', '', raw_path))
-        target_path = clean_path
-        if target_module_name and not clean_path.startswith('/' + target_module_name + '/'):
-            target_path = '/' + target_module_name + clean_path
-        target_path = re.sub(r'/+', '/', target_path)
-        if target_path in self.class_paths:
-            return target_path, True
-        root = '/' + target_module_name + '/'
-        tail = clean_path.rstrip('/').split('/')[-1]
-        cands = [r for r in self.class_paths if r.startswith(root) and r.split('/')[-1] == tail
-                 and self._path_is_subsequence(clean_path, r[len(root) - 1:])]
-        if len(cands) == 1:
-            return cands[0], True
-        return target_path, False
-
-    @staticmethod
-    def _path_is_subsequence(augment_path: str, class_path: str) -> bool:
-        """Every node of the class path appears, in order, in the augment path (which may add choice/case)."""
-        want = [p for p in class_path.split('/') if p]
-        have = iter(p for p in augment_path.split('/') if p)
-        return all(any(h == w for h in have) for w in want)
+    def _augment_ready(self, stmt: Any) -> bool:
+        """The augment's target has been converted (a class, or a registered choice)."""
+        t = self._augment_target(stmt)
+        if t is None:
+            return True
+        path, choice_target = t
+        return choice_target[0] in self.choice_registry if choice_target else path in self.class_paths
 
     def _process_augment(self, stmt: Any) -> None:
-        if not hasattr(stmt, 'arg') or self._feature_disabled(stmt):
+        if not hasattr(stmt, 'arg'):
             return
-        target_path, exists = self._augment_target_path(stmt)
-        choice_target = None
-        if not exists:
-            hit = self._augment_choice_target(stmt)
-            if hit:
-                target_path, choice_target = hit
+        t = self._augment_target(stmt)
+        if t is None:
+            log.warning(f"  ⚠ augment {stmt.arg} ({self.current_module_name}): pyang did not resolve its target")
+            return
+        target_path, choice_target = t
+        if choice_target is not None and choice_target[0] not in self.choice_registry:
+            choice_target = None
         target_uri = self.ex[target_path.lstrip('/')]
         if target_path not in self.class_paths:
             self.graph.add((target_uri, RDF.type, OWL.Class))
@@ -3124,54 +2912,32 @@ SELECT $this WHERE {{
                 self.graph.add((new_uri, RDFS.isDefinedBy, aug_module_uri))
                 self.graph.add((new_uri, PROV.wasAttributedTo, aug_module_uri))
 
-    DATA_KEYWORDS = ('leaf', 'leaf-list', 'container', 'list', 'choice', 'uses', 'anydata', 'anyxml', 'action', 'notification')
-
     def _augment_into(self, stmt: Any, target_path: str, target_uri: URIRef,
                       choice_target: Optional[Tuple[Tuple[str, str], Optional[str]]] = None) -> None:
-        """Add an augment's nodes to the target class (7.17). A choice target gains cases (a 'case', or a
-        data node as a shorthand case); a case target gains nodes in that case."""
+        """Add an augment's nodes (pyang's expansion of it, stmt.i_children) to the target class (7.17). A
+        choice target gains cases (pyang wraps a shorthand data node in its case); a case target gains nodes
+        in that case. A 'when' on the augment makes its nodes conditional (context = the target node)."""
         parent_prov = self.prov_paths.get(target_path, "")
         before_contrib = self._contribution_snapshot(target_path, target_uri)
         has_when = stmt.search_one('when') is not None
         if has_when:
             self._when_stack.append(target_uri)
         try:
-            self._augment_nodes(stmt, target_path, target_uri, choice_target, parent_prov)
+            nodes = list(getattr(stmt, 'i_children', None) or [])
+            if choice_target is not None and choice_target[1] is None:
+                for case in nodes:
+                    self._process_case(choice_target[0], case.arg, case.i_children, case, target_path, target_uri,
+                                       parent_prov)
+            elif choice_target is not None:
+                self._process_case(choice_target[0], choice_target[1], nodes, None, target_path, target_uri,
+                                   parent_prov, augment=stmt)
+            else:
+                self._convert_children(nodes, [], [s for s in stmt.substmts if s.keyword == 'uses'],
+                                       target_path, target_uri, parent_prov, augment=stmt)
         finally:
             if has_when:
                 self._when_stack.pop()
-
-        # 'when' on the augment: the augmenting nodes exist only when it holds (context = the target node)
         self._queue_contributed_when(stmt, 'augment', target_path, target_path, target_uri, before_contrib)
-
-    def _augment_nodes(self, stmt: Any, target_path: str, target_uri: URIRef,
-                       choice_target: Optional[Tuple[Tuple[str, str], Optional[str]]], parent_prov: str) -> None:
-        subs = [x for x in (stmt.substmts or []) if getattr(x, 'keyword', None) in self.DATA_KEYWORDS + ('case',)]
-        if choice_target is not None and choice_target[1] is None:
-            for sub in subs:
-                if sub.keyword == 'case':
-                    self._process_case(choice_target[0], sub.arg, list(sub.substmts or []), sub, target_path, target_uri, parent_prov)
-                else:
-                    self._process_case(choice_target[0], sub.arg.split(':')[-1], [sub], None, target_path, target_uri, parent_prov)
-        elif choice_target is not None:
-            self._process_case(choice_target[0], choice_target[1], subs, None, target_path, target_uri, parent_prov)
-        else:
-            for sub in subs:
-                keyword = sub.keyword
-                child_path = f"{target_path}/{sub.arg}"
-                if keyword in ('leaf', 'leaf-list'):
-                    self._process_leaf(sub, child_path, target_uri, parent_prov, is_leaf_list=(keyword == 'leaf-list'))
-                elif keyword == 'uses':
-                    self._process_uses_in_container(sub, target_path, target_uri)
-                elif keyword == 'container':
-                    self._process_container(sub, child_path, target_uri, parent_prov)
-                elif keyword == 'list':
-                    # lists need _process_list (keys, key constraints), not container handling
-                    self._process_list(sub, child_path, target_uri, parent_prov)
-                elif keyword == 'choice':
-                    self._process_choice(sub, target_path, target_uri, parent_prov)
-                else:
-                    self._process_other_child(sub, target_path, target_uri, parent_prov)
 
     def _process_rpc(self, stmt: Any) -> None:
         if not hasattr(stmt, 'arg'): return
@@ -3204,7 +2970,7 @@ SELECT $this WHERE {{
                 elif kw in ('choice', 'case', 'input', 'output'):
                     names.extend(payload(sub))
                 elif kw == 'uses':
-                    grp = getattr(sub, 'i_grouping', None) or self._resolve_uses_grouping(sub)
+                    grp = getattr(sub, 'i_grouping', None)
                     names.extend(payload(grp) if grp is not None else [sub.arg.split(':')[-1]])
             return names
         for n in dict.fromkeys(payload(stmt)):
@@ -3218,160 +2984,148 @@ SELECT $this WHERE {{
         self.graph.add((uri, RDFS.label, Literal(name)))
         self._annotate_operation(stmt, uri)
 
-    def _process_uses_in_container(self, uses_stmt: Any, target_path: str, target_uri: Optional[URIRef]) -> None:
-        """Expand a uses (7.13) into the target class: the class becomes rdfs:subClassOf the grouping class and
-        the grouping's nodes are converted on it, after refine / deviation edits. target_uri None: a uses at
-        module level, whose nodes are top-level nodes."""
-        if not hasattr(uses_stmt, 'arg') or self._feature_disabled(uses_stmt): return
-        grouping_name = uses_stmt.arg
+    # ------------------------------------------------------------------ schema walk (pyang i_children)
+    def _uses_base(self, node: Any) -> List[Any]:
+        """The uses statements a node itself came from (outermost first); an implicit case has the choice's."""
+        base = getattr(node, 'i_uses', None)
+        if base is None and getattr(node, 'keyword', None) == 'case':
+            base = getattr(node.parent, 'i_uses', None)
+        return list(base or [])
 
-        # 1. Maintain semantic link to the grouping class
-        grouping_uri = self._get_grouping_uri(uses_stmt, grouping_name)
-        if target_uri is not None:
-            self.graph.add((target_uri, RDFS.subClassOf, grouping_uri))
-        
-        if not self.grouping_resolver: return
-        target_mod = self._grouping_scope_module or self.current_module_name
-        if ':' in grouping_name:
-            prefix = grouping_name.split(':')[0]
-            target_mod = self._get_target_module_from_prefix(uses_stmt, prefix)
+    def _convert_node_children(self, node: Any, path: str, uri: Optional[URIRef], prov: str) -> None:
+        """Convert the schema children of a container / list / case (pyang i_children) onto class uri."""
+        self._convert_children(node.i_children, self._uses_base(node),
+                               [s for s in node.substmts if s.keyword == 'uses'], path, uri, prov)
 
-        grouping_children = self.grouping_resolver.get_grouping_children(grouping_name, target_mod)
+    def _convert_children(self, children: List[Any], base: List[Any], uses_here: List[Any], path: str,
+                          uri: Optional[URIRef], prov: str, augment: Any = None) -> None:
+        """Convert schema nodes onto class uri at class path `path` (uri None: top-level nodes). pyang has
+        expanded every uses: a node a uses written here added (a uses its i_uses has beyond `base`) is
+        converted in that uses' group (_convert_uses: grouping link, uses 'when'); a node an augment inside a
+        uses added, in that augment's group. Nodes of top-level augments are left to the augment pass, except
+        those of `augment`, the one being converted. uses_here: the uses statements written here, so that a
+        uses whose grouping adds nothing still links its grouping."""
+        order: List[Tuple[str, Any]] = []
+        groups: Dict[int, List[Any]] = {}
+        for c in children:
+            aug = getattr(c, 'i_augment', None)
+            if aug is not None and aug is not augment:
+                if aug.parent.keyword != 'uses':
+                    continue                       # a top-level augment: _process_augment converts it
+                key: Tuple[str, Any] = ('augment', aug)
+            else:
+                new = [u for u in (getattr(c, 'i_uses', None) or []) if not any(u is b for b in base)]
+                key = ('uses', new[0]) if new else ('node', c)
+            if key[0] == 'node':
+                order.append(key)
+            elif id(key[1]) not in groups:
+                groups[id(key[1])] = []
+                order.append(key)
+            if key[0] != 'node':
+                groups[id(key[1])].append(c)
+        for u in uses_here:
+            if id(u) not in groups:
+                groups[id(u)] = []
+                order.append(('uses', u))
+        for kind, x in order:
+            if kind == 'node':
+                self._convert_node(x, path, uri, prov)
+            elif kind == 'uses':
+                self._convert_uses(x, groups[id(x)], base + [x], path, uri, prov, augment)
+            else:
+                self._convert_augment_in_uses(x, groups[id(x)], path, uri, prov)
 
-        if not grouping_children:
-            log.warning(f" Could not resolve grouping: {grouping_name}")
+    def _convert_node(self, c: Any, path: str, uri: Optional[URIRef], prov: str) -> None:
+        if uri is None:
+            self._process_top_node(c)
             return
+        kw = c.keyword
+        child_path = self._normalize_path(f"{path}/{c.arg}")
+        if kw in ('leaf', 'leaf-list'):
+            self._process_leaf(c, child_path, uri, prov, is_leaf_list=(kw == 'leaf-list'))
+        elif kw == 'container':
+            self._process_container(c, child_path, uri, prov)
+        elif kw == 'list':
+            self._process_list(c, child_path, uri, prov)
+        elif kw == 'choice':
+            self._process_choice(c, path, uri, prov)
+        else:
+            self._process_other_child(c, path, uri, prov)
 
-        # Ensure the target class has a NodeShape to hold the grouping's constraints
-        if target_uri is not None:
-            self._ensure_node_shape(target_uri)
+    def _grouping_uri_of(self, uses_stmt: Any) -> URIRef:
+        g = getattr(uses_stmt, 'i_grouping', None)
+        if g is None:
+            return self._get_grouping_uri(uses_stmt, uses_stmt.arg)
+        return self.ex[f"grouping/{extract_module_name(g.top.arg)}/{g.arg}"]
 
-        # refine (7.13.2) edits the copied nodes before they are converted, so refined mandatory /
-        # min-elements / presence / must / default / config ... take effect through the normal code paths.
-        edits = [([st.split(':')[-1] for st in r.arg.split('/') if st], ('refine', list(r.substmts or [])))
-                 for r in uses_stmt.search('refine')]
-        edits += [([st for st in e.arg.split('/') if st], e.x_edit) for e in uses_stmt.substmts
-                  if getattr(e, 'keyword', None) == '_edit']
-        direct = {n.split(':')[-1] for n, _, kw in grouping_children if kw != 'uses'}
-        before = self._contribution_snapshot(target_path, target_uri) if target_uri is not None else None
-        has_when = uses_stmt.search_one('when') is not None and target_uri is not None
+    def _convert_uses(self, uses_stmt: Any, nodes: List[Any], base: List[Any], path: str,
+                      uri: Optional[URIRef], prov: str, augment: Any = None) -> None:
+        """The nodes a uses adds (7.13), as pyang expanded them (refine applied): the class becomes
+        rdfs:subClassOf the grouping class, and a 'when' on the uses makes them conditional (7.21.5). Nodes of
+        uses nested in the grouping form their own groups. uri None: a module-level uses (top-level nodes)."""
+        if uri is not None:
+            self.graph.add((uri, RDFS.subClassOf, self._grouping_uri_of(uses_stmt)))
+            self._ensure_node_shape(uri)
+        before = self._contribution_snapshot(path, uri) if uri is not None else None
+        has_when = uri is not None and uses_stmt.search_one('when') is not None
         if has_when:
-            self._when_stack.append(target_uri)
-
-        # Unprefixed 'uses' inside a grouping (including inside nested containers)
-        # must be LOOKED UP in the module that DEFINES the grouping. Only the lookup
-        # is scoped; current_module_name (paths/attribution) is left unchanged.
-        saved_scope = self._grouping_scope_module
-        self._grouping_scope_module = target_mod
+            self._when_stack.append(uri)
+        grouping = getattr(uses_stmt, 'i_grouping', None)
+        nested = [s for s in (grouping.substmts if grouping is not None else []) if s.keyword == 'uses']
         try:
-            for child_name, child_stmt, keyword in grouping_children:
-                if keyword == 'uses':
-                    pushed = [(st, ed) for st, ed in edits if st[0] not in direct]
-                    if pushed:
-                        child_stmt = child_stmt.copy()
-                        for st, ed in pushed:
-                            self._add_synthetic_edit(child_stmt, st, ed)
-                    self._process_uses_in_container(child_stmt, target_path, target_uri)
-                    continue
-
-                mine = [(st[1:], ed) for st, ed in edits if st[0] == child_name.split(':')[-1]]
-                if any(not st and ed[0] == 'not-supported' for st, ed in mine):
-                    continue                     # deviate not-supported on the grouping's node itself
-                if mine:
-                    child_stmt = child_stmt.copy()
-                    for st, ed in mine:
-                        self._push_edit(child_stmt, st, ed)
-                if self._feature_disabled(child_stmt):
-                    continue                     # an if-feature added by refine is false
-
-                child_path = f"{target_path}/{child_name}"
-                parent_prov = self.prov_paths.get(target_path, "")
-                if keyword in ('leaf', 'leaf-list'):
-                    self._process_leaf(child_stmt, child_path, target_uri, parent_prov, is_leaf_list=(keyword == 'leaf-list'))
-                elif keyword == 'container':
-                    self._process_container(child_stmt, child_path, target_uri, parent_prov)
-                elif keyword == 'list':
-                    self._process_list(child_stmt, child_path, target_uri, parent_prov)
-                elif keyword == 'choice':
-                    self._process_choice(child_stmt, target_path, target_uri, parent_prov)
-                elif target_uri is None:
-                    self._process_top_node(child_stmt)
-                else:
-                    self._process_other_child(child_stmt, target_path, target_uri, parent_prov)
+            self._convert_children(nodes, base, nested, path, uri, prov, augment)
         finally:
-            self._grouping_scope_module = saved_scope
             if has_when:
                 self._when_stack.pop()
-
-        # augment inside uses (7.17): its target is a descendant of the expanded grouping
-        for aug in uses_stmt.search('augment'):
-            self._augment_in_uses(aug, target_path, target_uri)
-
-        # 'when' on the uses (7.21.5): the grouping's nodes exist only when it holds (context = the parent)
-        if target_uri is not None:
-            self._queue_contributed_when(uses_stmt, 'uses', target_path, target_path, target_uri, before)
-
+        if uri is not None:
+            self._queue_contributed_when(uses_stmt, 'uses', path, path, uri, before)
         self.uses_count += 1
 
-    REFINE_ADDS = ('must', 'if-feature')   # 7.13.2: these are added; the other refinable properties replace
-    DEVIATE_MULTI = ('must', 'unique')       # 7.20.3.2: may occur several times (default too, on a leaf-list)
+    def _convert_augment_in_uses(self, aug: Any, nodes: List[Any], path: str, uri: Optional[URIRef],
+                                 prov: str) -> None:
+        """Nodes an augment inside a uses (7.17) adds to an expanded node; a 'when' on it makes them conditional."""
+        before = self._contribution_snapshot(path, uri)
+        has_when = aug.search_one('when') is not None
+        if has_when:
+            self._when_stack.append(uri)
+        try:
+            self._convert_children(nodes, [], [s for s in aug.substmts if s.keyword == 'uses'], path, uri, prov,
+                                   augment=aug)
+        finally:
+            if has_when:
+                self._when_stack.pop()
+        self._queue_contributed_when(aug, 'augment', path, path, uri, before)
 
-    def _apply_edit(self, node: Any, edit: Tuple[str, List[Any]]) -> None:
-        """Apply a refine (7.13.2) or a deviate add/replace/delete (7.20.3.2) to a node (a private copy, or
-        the module's own statement for a deviation)."""
-        kind, subs = edit
-        def multi(kw: str) -> bool:
-            return kw in self.DEVIATE_MULTI or (kw == 'default' and node.keyword == 'leaf-list') or isinstance(kw, tuple)
-        if kind == 'refine':
-            replaced = {x.keyword for x in subs if x.keyword not in self.REFINE_ADDS and not isinstance(x.keyword, tuple)}
-            node.substmts = [x for x in node.substmts if x.keyword not in replaced] + list(subs)
-        elif kind in ('add', 'replace'):
-            replaced = {x.keyword for x in subs if kind == 'replace' or not multi(x.keyword)}
-            if kind == 'add' and 'default' in replaced and node.keyword == 'leaf-list':
-                replaced.discard('default')
-            node.substmts = [x for x in node.substmts if x.keyword not in replaced] + list(subs)
-        elif kind == 'delete':
-            gone = {(x.keyword, x.arg) for x in subs}
-            node.substmts = [x for x in node.substmts if (x.keyword, x.arg) not in gone]
-        else:
-            raise ValueError(f"unknown schema edit {kind}")
-
-    SCHEMA_NODE_KEYWORDS = ('leaf', 'leaf-list', 'container', 'list', 'choice', 'case', 'anydata', 'anyxml',
-                            'input', 'output', 'action', 'notification', 'rpc')
-
-    def _direct_schema_child(self, node: Any, name: str) -> Optional[Any]:
-        for sub in getattr(node, 'substmts', []) or []:
-            if getattr(sub, 'keyword', None) in self.SCHEMA_NODE_KEYWORDS and (sub.arg or '').split(':')[-1] == name:
-                return sub
+    def _schema_child(self, node: Any, name: str, leaf_only: bool = False) -> Optional[Any]:
+        """The schema child called `name` of node (pyang i_children, through choice/case); with leaf_only a
+        leaf / leaf-list only. None if not found."""
+        for c in getattr(node, 'i_children', None) or []:
+            if c.keyword in ('choice', 'case'):
+                if not leaf_only and c.arg == name:
+                    return c
+                hit = self._schema_child(c, name, leaf_only)
+                if hit is not None:
+                    return hit
+            elif c.arg == name and (not leaf_only or c.keyword in ('leaf', 'leaf-list')):
+                return c
         return None
 
-    def _push_edit(self, node: Any, steps: List[str], edit: Tuple[str, List[Any]]) -> None:
-        """Apply an edit to the descendant of node named by steps (a descendant schema node identifier; node
-        is a private copy). A shorthand case is the implicit case node named like its data node (choice/x/x).
-        If the target comes from a nested uses, the edit is handed to that uses."""
-        if not steps:
-            self._apply_edit(node, edit)
-            return
-        step = steps[0]
-        sub = self._direct_schema_child(node, step)
-        if sub is not None:
-            rest = steps[1:]
-            if node.keyword == 'choice' and sub.keyword != 'case' and rest[:1] == [step]:
-                rest = rest[1:]           # choice/x/x: the implicit case, then the node
-            if not rest and edit[0] == 'not-supported':
-                node.substmts = [x for x in node.substmts if x is not sub]
-            else:
-                self._push_edit(sub, rest, edit)
-            return
-        for sub in node.substmts:
-            if getattr(sub, 'keyword', None) == 'uses':
-                self._add_synthetic_edit(sub, steps, edit)
+    def _schema_up(self, node: Any) -> Any:
+        """A node's parent in the schema tree: an augment's top nodes hang under the augment's target."""
+        aug = getattr(node, 'i_augment', None)
+        return aug.i_target_node if aug is not None else getattr(node, 'parent', None)
 
-    def _add_synthetic_edit(self, uses_stmt: Any, steps: List[str], edit: Tuple[str, List[Any]]) -> None:
-        """Hand an edit for a node of a uses' grouping to that uses (the shared grouping is not changed)."""
-        e = pyang_statements.new_statement(uses_stmt.top, uses_stmt, uses_stmt.pos, '_edit', '/'.join(steps))
-        e.x_edit = edit
-        uses_stmt.substmts.append(e)
+    def _class_path(self, node: Any) -> str:
+        """Class path of a schema node: /<module of its top-level ancestor>/<data node names> (choice and
+        case left out), as the walk builds it."""
+        names: List[str] = []
+        n = node
+        while n is not None and n.keyword not in ('module', 'submodule'):
+            if n.keyword not in ('choice', 'case'):
+                names.append(n.arg)
+            n = self._schema_up(n)
+        mod = extract_module_name(n.arg) if n is not None else (self.current_module_name or '')
+        return '/' + '/'.join([mod] + names[::-1])
 
     # ------------------------------------------------------------------ features (7.20.1-2)
     def _module_stmt(self, name: str) -> Optional[Any]:
@@ -3430,29 +3184,65 @@ SELECT $this WHERE {{
             return self._feature_supported(mod, name, seen)
         return bool(toks) and expr()
 
-    def _feature_disabled(self, stmt: Any) -> bool:
-        return any(not self._if_feature_true(x) for x in (stmt.search('if-feature') if hasattr(stmt, 'search') else []))
+    def _validate_schema(self) -> None:
+        """Let pyang resolve the schema: ctx.validate() expands every uses (refine, augment inside uses),
+        applies the augments and the deviations of every loaded module (7.20.3) and marks the nodes whose
+        if-feature is false; prune() removes those from i_children. The converter then walks i_children.
 
-    def _apply_features(self) -> None:
-        """Remove every statement whose if-feature is false (data nodes, uses, augments, identities, enums,
-        bits, ...): the server does not implement it. A refine's if-feature applies to its target, so it is
-        evaluated after refinement (_process_uses_in_container)."""
+        pyang decides a feature from the --features list alone; RFC 7950 7.20.1 also makes a feature whose
+        own if-feature is false unsupported, so the supported set is computed here (_feature_supported) and
+        handed to pyang for every module. Afterwards:
+          - a uses' 'when' / 'if-feature', which pyang copies onto each node the uses adds, is removed from
+            those copies: the converter applies it once for the uses (_convert_uses);
+          - statements pyang marked not implemented (identities, enums, bits, ...) leave their parents."""
+        ctx = self.resolver.ctx
+        modules = sorted(self.resolver.modules.items())
+        if self.features is not None:
+            ctx.features = {}
+            for key, m in modules:
+                mod = extract_module_name(key)
+                owner = m.arg if m.keyword == 'module' else (m.search_one('belongs-to').arg if m.search_one('belongs-to') else m.arg)
+                names = ctx.features.setdefault(owner, [])
+                names.extend(f.arg for f in m.search('feature') if self._feature_supported(mod, f.arg))
+        ctx.validate()
+        for _, m in modules:
+            if m.keyword == 'module':
+                m.prune()
+        for p, tag, args in ctx.errors:
+            if error.is_error(error.err_level(tag)):
+                log.debug(f"  pyang: {p.ref}:{p.line} {tag} {args}")
+
+        def strip_uses_copies(node: Any) -> None:
+            for c in getattr(node, 'i_children', []) or []:
+                uses = getattr(c, 'i_uses', None) or []
+                if uses:
+                    feats = {(x.pos.ref, x.pos.line) for u in uses for x in u.search('if-feature')}
+                    c.substmts = [s for s in c.substmts
+                                  if not (s.keyword == 'when' and getattr(s, 'i_origin', None) == 'uses')
+                                  and not (s.keyword == 'if-feature' and (s.pos.ref, s.pos.line) in feats)]
+                strip_uses_copies(c)
+
         removed = 0
-        def walk(node: Any) -> None:
+        def drop_not_implemented(node: Any) -> None:
             nonlocal removed
             keep = []
             for sub in getattr(node, 'substmts', []) or []:
-                if getattr(sub, 'keyword', None) not in ('refine', 'feature') and self._feature_disabled(sub):
+                if getattr(sub, 'i_not_implemented', False) and sub.keyword not in ('feature', 'refine'):
                     removed += 1
                     continue
                 keep.append(sub)
-                walk(sub)
+                drop_not_implemented(sub)
             node.substmts = keep
-        for _, m in sorted(self.resolver.modules.items()):
-            walk(m)
+
+        for _, m in modules:
+            strip_uses_copies(m)
+            drop_not_implemented(m)
         if self.features is not None or removed:
             off = sorted(k for k, v in self._feature_cache.items() if not v)
             log.info(f"  ✓ Features not supported: {', '.join(off) or 'none'}; statements removed: {removed}")
+        deviates = sum(len(d.search('deviate')) for _, m in modules for d in m.search('deviation'))
+        if deviates:
+            log.info(f"  ✓ Deviations applied: {deviates}")
 
     def _record_features(self) -> None:
         """Each feature as an individual with ex:featureSupported (and its description)."""
@@ -3538,148 +3328,24 @@ SELECT $this WHERE {{
             self._annotate_if_feature(m, uri)
 
     # ------------------------------------------------------------------ deviations (7.20.3)
-    def _apply_deviations(self) -> None:
-        """Apply every loaded module's deviations to their targets before conversion: not-supported removes
-        the node, add/replace/delete edit its properties (7.20.3.2). Targets inside a uses are handed to that
-        uses; targets added by an augment are edited in the augment."""
-        applied = 0
-        for _, m in sorted(self.resolver.modules.items()):
-            for dev in m.search('deviation'):
-                for d in dev.search('deviate'):
-                    if self._apply_deviate(dev, (d.arg, list(d.substmts or []))):
-                        applied += 1
-        if applied:
-            log.info(f"  ✓ Deviations applied: {applied}")
-
-    def _apply_deviate(self, dev: Any, edit: Tuple[str, List[Any]]) -> bool:
-        parts = [p for p in dev.arg.split('/') if p]
-        if not parts:
-            return False
-        pfx = parts[0].split(':')[0] if ':' in parts[0] else None
-        mod = self._get_target_module_from_prefix(dev, pfx) if pfx else self._get_typedef_module(dev)
-        node = self._module_stmt(mod)
-        steps = [p.split(':')[-1] for p in parts]
-        names: List[str] = []
-        i = 0
-        while node is not None and i < len(steps):
-            step = steps[i]
-            holder, child = node, self._direct_schema_child(node, step)
-            if child is None:
-                for u in (x for x in node.substmts if getattr(x, 'keyword', None) == 'uses'):
-                    grp = self._grouping_of_uses(u)
-                    if grp is not None and self._find_schema_child(grp, step) is not None:
-                        self._add_synthetic_edit(u, steps[i:], edit)
-                        return True
-                for aug in self._augments_of(names):
-                    holder, child = aug, self._direct_schema_child(aug, step)
-                    if child is not None:
-                        break
-                    for u in (x for x in aug.substmts if getattr(x, 'keyword', None) == 'uses'):
-                        grp = self._grouping_of_uses(u)
-                        if grp is not None and self._find_schema_child(grp, step) is not None:
-                            self._add_synthetic_edit(u, steps[i:], edit)
-                            return True
-            if child is None:
-                log.warning(f"  ⚠ deviation '{dev.arg}': target '{step}' not found; not applied")
-                return False
-            nxt = i + 1
-            if node.keyword == 'choice' and child.keyword != 'case' and steps[nxt:nxt + 1] == [step]:
-                nxt += 1                          # choice/x/x: implicit case
-            if nxt >= len(steps):
-                if edit[0] == 'not-supported':
-                    holder.substmts = [x for x in holder.substmts if x is not child]
-                else:
-                    self._apply_edit(child, edit)
-                return True
-            names.append(step)
-            node, i = child, nxt
-        return False
-
-    def _grouping_of_uses(self, uses_stmt: Any) -> Optional[Any]:
-        """The grouping a uses names, by YANG scoping (enclosing statements, then the module named by the
-        prefix); works before the resolvers exist."""
-        pfx, _, name = (uses_stmt.arg or '').rpartition(':')
-        if not pfx:
-            node = getattr(uses_stmt, 'parent', None)
-            while node is not None:
-                g = node.search_one('grouping', name) if hasattr(node, 'search_one') else None
-                if g is not None:
-                    return g
-                node = getattr(node, 'parent', None)
-            mod = self._get_typedef_module(uses_stmt)
-        else:
-            mod = self._get_target_module_from_prefix(uses_stmt, pfx)
-        m = self._module_stmt(mod)
-        return m.search_one('grouping', name) if m is not None else None
-
-    def _augments_of(self, names: List[str]) -> List[Any]:
-        """Top-level augment statements whose target (local names, choice/case included) is names."""
-        out = []
-        for _, m in sorted(self.resolver.modules.items()):
-            for aug in m.search('augment'):
-                if [p.split(':')[-1] for p in aug.arg.split('/') if p] == names:
-                    out.append(aug)
-        return out
-
-    def _augment_in_uses(self, aug: Any, target_path: str, target_uri: URIRef) -> None:
-        """'augment' inside 'uses': the path is relative to the uses' parent, through the expanded nodes."""
-        steps = [st.split(':')[-1] for st in aug.arg.split('/') if st]
-        cur_path, choice_target = target_path, None
-        i = 0
-        while i < len(steps):
-            step = steps[i]
-            if f"{cur_path}/{step}" in self.class_paths:
-                cur_path = f"{cur_path}/{step}"
-            elif (cur_path, step) in self.choice_registry:
-                case = steps[i + 1] if i + 1 < len(steps) else None
-                if i + 2 < len(steps):
-                    i += 2                    # through choice/case to a node inside the case
-                    continue
-                choice_target = ((cur_path, step), case)
-                break
-            else:
-                log.warning(f"  ⚠ augment '{aug.arg}' in uses at {target_path}: '{step}' not found")
-                return
-            i += 1
-        self._augment_into(aug, cur_path, self.class_paths.get(cur_path, target_uri), choice_target)
-
-    def _augment_choice_target(self, stmt: Any) -> Optional[Tuple[str, Tuple[Tuple[str, str], Optional[str]]]]:
-        """(class path, (choice key, case or None)) when an augment targets a choice or a case of one."""
-        parts = [p for p in stmt.arg.split('/') if p]
-        module = self.current_module_name
-        if parts and ':' in parts[0]:
-            module = self._get_target_module_from_prefix(stmt, parts[0].split(':')[0])
-        steps = [p.split(':')[-1] for p in parts]
-        root = '/' + module
-        hits = []
-        for (cp, cname), e in self.choice_registry.items():
-            if not (cp == root or cp.startswith(root + '/')):
-                continue
-            rel = cp[len(root):] or '/'
-            if steps[-1] == cname and self._path_is_subsequence('/'.join(steps[:-1]), rel):
-                hits.append((cp, ((cp, cname), None)))
-            elif len(steps) > 1 and steps[-2] == cname and steps[-1] in e['cases'] \
-                    and self._path_is_subsequence('/'.join(steps[:-2]), rel):
-                hits.append((cp, ((cp, cname), steps[-1])))
-        return hits[0] if len(hits) == 1 else None
-
     def _process_deferred_augmentations(self) -> None:
-        """Process augments in dependency order: an augment runs once its target class exists, so an augment
-        of a node that another augment adds (e.g. ietf-l2-topology on /nw:networks/nw:network/nt:link, which
-        ietf-network-topology adds) waits for it. Augments whose target never appears run last and create it."""
+        """Process augments in dependency order: an augment runs once its target has been converted, so an
+        augment of a node that another augment adds (e.g. ietf-l2-topology on /nw:networks/nw:network/nt:link,
+        which ietf-network-topology adds) waits for it. Augments whose target is never converted (e.g. a node
+        in an rpc) run last and create the target class."""
         pending = list(self.deferred_augments)
         while pending:
             waiting = []
             for module_name, stmt in pending:
                 self.current_module_name = module_name
-                if self._augment_target_path(stmt)[1] or self._augment_choice_target(stmt):
+                if self._augment_ready(stmt):
                     self._process_augment(stmt)
                 else:
                     waiting.append((module_name, stmt))
             if len(waiting) == len(pending):
                 for module_name, stmt in waiting:
                     self.current_module_name = module_name
-                    log.warning(f"  ⚠ augment {stmt.arg} ({module_name}): target not defined by any module; creating it")
+                    log.warning(f"  ⚠ augment {stmt.arg} ({module_name}): target not converted; creating it")
                     self._process_augment(stmt)
                 break
             pending = waiting
