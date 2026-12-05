@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from rdflib import BNode, Graph, Literal, Namespace
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
 from rdflib.plugins.sparql.operators import register_custom_function
 
@@ -364,6 +364,11 @@ class YangSchemaGraphBuilder:
             cfg = getattr(c, "i_config", None)
             if cfg is not None:
                 g.add((n, YS.config, Literal(bool(cfg), datatype=XSD.boolean)))
+            for kw, pred in (("mandatory", YS.mandatory), ("min-elements", YS.minElements),
+                             ("max-elements", YS.maxElements), ("presence", YS.presence)):
+                x = c.search_one(kw)
+                if x is not None:
+                    g.add((n, pred, Literal(x.arg)))
             for kw, pred in (("description", YS.description), ("status", YS.status), ("ordered-by", YS.orderedBy)):
                 s = c.search_one(kw)
                 if s is not None and s.arg:
@@ -377,6 +382,16 @@ class YangSchemaGraphBuilder:
             self._extension_uses(c, n)
             if c.keyword in ("leaf", "leaf-list"):
                 self._leaf_facts(c, n)
+            if c.keyword == "list":
+                k = c.search_one("key")
+                for i, kname in enumerate(k.arg.split() if k is not None else []):
+                    kn = BNode()
+                    g.add((n, YS.key, kn))
+                    g.add((kn, YS["index"], Literal(i)))
+                    g.add((kn, YS.name, Literal(kname)))
+                    leaf = self.conv._schema_child(c, kname.split(":")[-1], leaf_only=True)
+                    if leaf is not None:
+                        g.add((kn, YS.leaf, self._node(leaf)))
             if c.keyword in ("container", "list"):
                 for u in self._landing_uses(c):
                     if getattr(u, "i_grouping", None) is not None:
@@ -384,19 +399,13 @@ class YangSchemaGraphBuilder:
             self._walk(c, n, n if c.keyword in ("container", "list") else data_parent)
 
 
-def run_rules(schema: Graph, base_uri: str, raw: bool = False) -> Graph:
-    """Run the rules over the YANG schema graph (?base bound to the ontology namespace), in phases by the
-    first digit of the file name. Each phase runs over the schema graph plus everything earlier phases made,
-    so a rule may use what an earlier phase derived (0x: per-leaf kind and type facts; 1x: names and classes;
-    ...; 8x: the pragmatics overlay; 9x: what needs all of it, e.g. shared domains). *.rq files are CONSTRUCT
-    rules (their results are added after the whole phase ran); *.ru files are SPARQL Updates applied to the
-    working graph in turn (the overlay, which also removes facts). raw leaves out *pragmatics*. The schema
-    graph and the ys: facts the phases hand on (ys:kind, ys:rawDomain, ...) are not part of the result."""
-    base = Literal(base_uri.rstrip("/") + "/")
-    work = Graph()
-    for t in schema:
-        work.add(t)
-    rules = sorted(r for r in RULES.iterdir() if r.suffix in (".rq", ".ru") and not (raw and "pragmatics" in r.name))
+SKOLEM = "urn:yang4owl:bnode:"
+
+
+def _run_phases(work: Graph, rules: List[Path], base: Literal, out: Graph) -> None:
+    """Run rule files in phases by the first digit of the file name over `work`; each phase sees what
+    earlier phases produced. *.rq CONSTRUCT results go into `work` and `out` after the whole phase; *.ru
+    SPARQL Updates change `work` in turn (their inserts are copied to `out`, their deletes removed)."""
     for phase in sorted({r.name[0] for r in rules}):
         new = Graph()
         for rq in (r for r in rules if r.name[0] == phase and r.suffix == ".rq"):
@@ -404,20 +413,70 @@ def run_rules(schema: Graph, base_uri: str, raw: bool = False) -> Graph:
                 new.add(t)
         for t in new:
             work.add(t)
-        for ru in (r for r in rules if r.name[0] == phase and r.suffix == ".ru"):
-            work.update(ru.read_text(encoding="utf-8"), initBindings={"base": base})
-    out = Graph()
-    for t in work:
-        if t not in schema and not str(t[1]).startswith(str(YS)):
             out.add(t)
+        for ru in (r for r in rules if r.name[0] == phase and r.suffix == ".ru"):
+            before = set(work)
+            work.update(ru.read_text(encoding="utf-8"), initBindings={"base": base})
+            after = set(work)
+            for t in after - before:
+                out.add(t)
+            for t in before - after:
+                out.remove(t)
+
+
+def _deskolemize(g: Graph) -> Graph:
+    """Rules name the blank nodes they share across solutions with urn:yang4owl:bnode:<key> IRIs (a shape
+    built by several rules, list cells); these become blank nodes, one per IRI."""
+    bnodes: Dict[str, BNode] = {}
+
+    def de(x: Any) -> Any:
+        if isinstance(x, URIRef) and str(x).startswith(SKOLEM):
+            return bnodes.setdefault(str(x), BNode())
+        return x
+    out = Graph()
+    for t in g:
+        out.add(tuple(de(x) for x in t))
     return out
+
+
+def run_rules(schema: Graph, base_uri: str, raw: bool = False):
+    """(TBox, SHACL) from the YANG schema graph (?base bound to the ontology namespace). The TBox rules
+    (rules/*) run first, in phases by the first digit of the file name, each over the schema graph plus
+    everything earlier phases made (0x: per-leaf kind and type facts; 1x: names and classes; ...; 6x:
+    module-level definitions; 8x: the pragmatics overlay; 9x: what needs all of it, e.g. shared domains).
+    Then the SHACL rules (rules/shacl/*), in phases the same way, over the schema graph, the TBox and the
+    SHACL so far. *.rq files are CONSTRUCT rules, *.ru files SPARQL Updates (the overlay, which also
+    removes facts); raw leaves out *pragmatics*. The ys: facts the phases hand on (ys:kind, ys:rawDomain,
+    ...) are dropped from both results."""
+    base = Literal(base_uri.rstrip("/") + "/")
+    work = Graph()
+    for t in schema:
+        work.add(t)
+
+    def files(d: Path) -> List[Path]:
+        return sorted(r for r in d.iterdir()
+                      if r.suffix in (".rq", ".ru") and not (raw and "pragmatics" in r.name))
+    tbox, shacl = Graph(), Graph()
+    _run_phases(work, files(RULES), base, tbox)
+    shacl_dir = RULES / "shacl"
+    if shacl_dir.is_dir():
+        _run_phases(work, files(shacl_dir), base, shacl)
+
+    def clean(g: Graph) -> Graph:
+        out = Graph()
+        for t in g:
+            if not str(t[1]).startswith(str(YS)) and t not in schema:
+                out.add(t)
+        return _deskolemize(out)
+    return clean(tbox), clean(shacl)
 
 
 def build(yang_dir: str, main_module: str, base_uri: str, features: Optional[Dict[str, Set[str]]] = None,
           raw: bool = False):
-    """(rule output, YANG schema graph) for a staged YANG directory."""
+    """(TBox, SHACL, YANG schema graph) for a staged YANG directory."""
     schema = YangSchemaGraphBuilder(yang_dir, main_module, features).build()
-    return run_rules(schema, base_uri, raw), schema
+    tbox, shacl = run_rules(schema, base_uri, raw)
+    return tbox, shacl, schema
 
 
 def build_from_root(yang_root: str, layer: Optional[int], only: Optional[List[str]], main_module: str,
@@ -448,11 +507,13 @@ def main() -> None:
             mod, _, names = spec.partition(":")
             features.setdefault(mod, set()).update(n for n in names.split(",") if n)
     layer = None if str(args.layer).lower() == "all" else int(args.layer)
-    out, schema = build_from_root(args.yang_root, layer, args.only, args.modules, args.base_uri, features, args.raw)
+    out, shacl, schema = build_from_root(args.yang_root, layer, args.only, args.modules, args.base_uri, features,
+                                         args.raw)
     out.serialize(args.output, format="turtle")
+    shacl.serialize(str(Path(args.output).with_suffix(".shacl")), format="turtle")
     if args.yang_schema_graph:
         schema.serialize(args.yang_schema_graph, format="turtle")
-    print(f"{len(out)} triples from {len(list(RULES.glob('*.r[qu]')))} rules ({len(schema)} YANG schema graph triples)")
+    print(f"{len(out)} TBox + {len(shacl)} SHACL triples from {len(list(RULES.rglob('*.r[qu]')))} rules ({len(schema)} YANG schema graph triples)")
 
 
 if __name__ == "__main__":

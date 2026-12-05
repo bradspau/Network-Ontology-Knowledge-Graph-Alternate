@@ -1,0 +1,21 @@
+# SHACL phase 1. A parent class's instances link to child container / list instances only through
+# <parent>/has<Child>, whose values are IRIs of the child class.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT {
+  ?shape sh:property ?ps .
+  ?ps a sh:PropertyShape ; sh:path ?link ; sh:class ?child ; sh:nodeKind sh:IRI .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:name ?name ; ys:classPath ?path ; ys:dataParent ?m .
+  FILTER(?kw IN ("container", "list"))
+  ?m ys:classPath ?parentPath .
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?parentPath, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?parentPath, 2), "/", ysf:hasName(?name))) AS ?link)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?child)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:contains:", ?path)) AS ?ps)
+}

@@ -1,0 +1,19 @@
+# SHACL phase 1. Each key leaf of a list (7.8.2) is required exactly once on its entries.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?shape sh:property ?ps .
+  ?ps a sh:PropertyShape ; sh:path ?prop ; sh:minCount 1 ; sh:maxCount 1 ; sh:message ?message .
+}
+WHERE {
+  ?n ys:keyword "list" ; ys:classPath ?path ; ys:key ?k .
+  ?k ys:name ?kname .
+  OPTIONAL { ?k ys:leaf/ys:propName ?pn }
+  BIND(IRI(CONCAT(STR(?base), COALESCE(?pn, REPLACE(?kname, "^.*:", "")))) AS ?prop)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2), "/shape")) AS ?shape)
+  BIND(CONCAT("List key '", ?kname, "' is required") AS ?message)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:key:", ?path, ":", ?kname)) AS ?ps)
+}

@@ -14,7 +14,7 @@ WHERE {
       ?p ys:rawRange ?x .
       BIND(IF(STRSTARTS(STR(?x), "http://www.w3.org/2001/XMLSchema#") || ?x = rdfs:Literal
               || EXISTS { ?x a rdfs:Datatype }, 1, 0) AS ?isDt)
-    } GROUP BY ?p }
+    } GROUP BY ?p HAVING (COUNT(?x) > 0) }
   ?p ys:rawRange ?r .
   BIND(STRAFTER(STR(?p), STR(?base)) AS ?local)
   BIND(IF(?n = 1 || (?dts > 0 && ?dts < ?n), ?r,

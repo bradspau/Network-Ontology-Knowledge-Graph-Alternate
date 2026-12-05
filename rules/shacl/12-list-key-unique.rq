@@ -1,0 +1,36 @@
+# SHACL phase 1. No two entries of a list with the same key values (7.8.2): within one parent entry when
+# the list has a parent class, among all entries for a top-level list.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT {
+  ?shape sh:sparql ?c .
+  ?c a sh:SPARQLConstraint ; sh:message ?message ; sh:select ?select .
+}
+WHERE {
+  {
+    SELECT ?n (GROUP_CONCAT(?selfLine; separator="\n") AS ?selfLines) (GROUP_CONCAT(?otherLine; separator="\n") AS ?otherLines)
+    WHERE {
+      { SELECT ?n ?i ?prop WHERE {
+          ?n ys:keyword "list" ; ys:key ?k . ?k ys:index ?i ; ys:name ?kname .
+          OPTIONAL { ?k ys:leaf/ys:propName ?pn }
+          BIND(IRI(CONCAT(STR(?base), COALESCE(?pn, REPLACE(?kname, "^.*:", "")))) AS ?prop)
+        } ORDER BY ?n ?i }
+      BIND(CONCAT("  $this <", STR(?prop), "> ?k", STR(?i + 1), " .") AS ?selfLine)
+      BIND(CONCAT("  ?other <", STR(?prop), "> ?k", STR(?i + 1), " .") AS ?otherLine)
+    } GROUP BY ?n HAVING (COUNT(?prop) > 0)
+  }
+  ?n ys:name ?name ; ys:classPath ?path .
+  OPTIONAL { ?n ys:dataParent/ys:classPath ?parentPath }
+  BIND(CONCAT(STR(?base), SUBSTR(?path, 2)) AS ?cls)
+  BIND(IF(BOUND(?parentPath), CONCAT(STR(?base), SUBSTR(?parentPath, 2), "/", ysf:hasName(?name)), "") AS ?link)
+  BIND(IF(?link != "", CONCAT("\n  ?parent <", ?link, "> $this .\n  ?parent <", ?link, "> ?other ."), "") AS ?scope)
+  BIND(CONCAT("SELECT $this WHERE {\n  $this a <", ?cls, "> .\n", ?selfLines, "\n  ?other a <", ?cls, "> .\n",
+              ?otherLines, ?scope, "\n  FILTER(?other != $this)\n}") AS ?select)
+  BIND(IRI(CONCAT(?cls, "/shape")) AS ?shape)
+  BIND(CONCAT("Duplicate key combination in list ", ?name) AS ?message)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:keyunique:", ?path)) AS ?c)
+}

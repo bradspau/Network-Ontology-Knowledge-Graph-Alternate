@@ -1,10 +1,12 @@
 """The declarative rule layer (yang4owl_rules.py, rules/*.rq) reproduces the part of yang4owl.py's TBox it
 covers: for every committed conversion and the RFC 7950 fixtures, the rule output equals the triples
 yang4owl_rules.COVERAGE selects from the Python-built TBox."""
+import collections
 import sys
 
 import pytest
 import rdflib
+from rdflib import BNode, URIRef
 
 from conftest import ARCHIVED_TOP, OUTPUTS, run_converter
 from helpers import BASE_URI, EX, REPO
@@ -42,6 +44,34 @@ def _args(args):
     return layer, only, modules, features
 
 
+def shape_statements(g: rdflib.Graph):
+    """Per named subject of a SHACL graph, its statements with blank-node objects expanded recursively (the
+    shapes' blank nodes have no names to compare by)."""
+    def canon(n, depth=0):
+        if isinstance(n, BNode) and depth < 16:
+            return "[" + "; ".join(sorted(f"{p} {canon(o, depth + 1)}" for p, o in g.predicate_objects(n))) + "]"
+        return n.n3()
+    out = collections.defaultdict(collections.Counter)
+    for s, p, o in g:
+        if isinstance(s, URIRef):
+            out[s][f"{p} {canon(o)}"] += 1
+    return out
+
+
+def shacl_diff(python: rdflib.Graph, rules: rdflib.Graph):
+    """(statements only in python, statements only in rules), per named subject."""
+    a, b = shape_statements(python), shape_statements(rules)
+    missing, extra = {}, {}
+    for s in set(a) | set(b):
+        m, e = a.get(s, collections.Counter()) - b.get(s, collections.Counter()), \
+            b.get(s, collections.Counter()) - a.get(s, collections.Counter())
+        if m:
+            missing[s] = m
+        if e:
+            extra[s] = e
+    return missing, extra
+
+
 def assert_same(python: rdflib.Graph, rules: rdflib.Graph):
     want, got = python_slice(python), set(rules)
     missing = sorted(set(want) - got)
@@ -53,9 +83,20 @@ def assert_same(python: rdflib.Graph, rules: rdflib.Graph):
 @pytest.mark.parametrize("name", sorted(OUTPUTS))
 def test_rules_match_committed_conversions(generated, name):
     layer, only, modules, features = _args(OUTPUTS[name][0])
-    rules, _ = build_from_root(str(REPO / "yang"), layer, only, modules, BASE_URI, features)
+    rules, shacl, _ = build_from_root(str(REPO / "yang"), layer, only, modules, BASE_URI, features)
     assert len(rules) > 0
     assert_same(rdflib.Graph().parse(generated[name][0]), rules)
+    # SHACL (slice 5, in progress): every shape statement the rules make is one yang4owl.py makes
+    _, extra = shacl_diff(rdflib.Graph().parse(generated[name][1]), shacl)
+    assert not extra, {str(s): list(e)[:3] for s, e in list(extra.items())[:5]}
+
+
+@pytest.mark.xfail(reason="noka-71p.3 slice 5: the SHACL rules are not complete yet", strict=True)
+def test_rules_shacl_matches_combined(generated):
+    layer, only, modules, features = _args(OUTPUTS["combined"][0])
+    _, shacl, _ = build_from_root(str(REPO / "yang"), layer, only, modules, BASE_URI, features)
+    missing, extra = shacl_diff(rdflib.Graph().parse(generated["combined"][1]), shacl)
+    assert not missing and not extra
 
 
 FIXTURE_RUNS = [
@@ -78,12 +119,14 @@ FIXTURE_RUNS = [
 
 @pytest.mark.parametrize("args", FIXTURE_RUNS, ids=lambda a: " ".join(a[1:]))
 def test_rules_match_fixture_conversions(fixture_root, tmp_path, args):
-    ttl, _, _ = run_converter(args, tmp_path, "fx", yang_root=fixture_root)
+    ttl, shacl_file, _ = run_converter(args, tmp_path, "fx", yang_root=fixture_root)
     layer, only, modules, features = _args(args)
-    rules, _ = build_from_root(str(fixture_root), layer, only, modules, BASE_URI, features)
+    rules, shacl, _ = build_from_root(str(fixture_root), layer, only, modules, BASE_URI, features)
     assert_same(rdflib.Graph().parse(ttl), rules)
+    _, extra = shacl_diff(rdflib.Graph().parse(shacl_file), shacl)
+    assert not extra, {str(s): list(e)[:3] for s, e in list(extra.items())[:5]}
 
 
 def test_rules_match_archived_vpn_models(archived, archived_root):
-    rules, _ = build_from_root(str(archived_root), None, list(ARCHIVED_TOP), ARCHIVED_TOP[0], BASE_URI)
+    rules, _, _ = build_from_root(str(archived_root), None, list(ARCHIVED_TOP), ARCHIVED_TOP[0], BASE_URI)
     assert_same(archived[0], rules)

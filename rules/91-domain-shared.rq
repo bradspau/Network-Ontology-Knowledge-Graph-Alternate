@@ -9,7 +9,7 @@ CONSTRUCT {
   ?sup a owl:Class ; rdfs:label ?label ; rdfs:comment ?comment .
 }
 WHERE {
-  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) WHERE { ?p ys:rawDomain ?x } GROUP BY ?p }
+  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) WHERE { ?p ys:rawDomain ?x } GROUP BY ?p HAVING (COUNT(?x) > 0) }
   FILTER(?n > 1)
   ?p ys:rawDomain ?d .
   BIND(STRAFTER(STR(?p), STR(?base)) AS ?local)

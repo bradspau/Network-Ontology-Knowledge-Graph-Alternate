@@ -1,7 +1,7 @@
 # Phase 4. Object-valued leaves: an ObjectProperty ranging over the identity base, the leafref target's
 # class (with the path as ex:xpathPath), the bases of an identity union, or the enumeration class
 # (types/<module>/<typedef name>, or types/<module>/<leaf name> for an inline enumeration). An
-# instance-identifier is flagged ex:isInstanceIdentifier. Plain unions are DatatypeProperties (SHACL sh:or).
+# instance-identifier is flagged ex:isInstanceIdentifier. ys:leafRange: this leaf's own range, for SHACL. Plain unions are DatatypeProperties (SHACL sh:or).
 PREFIX ys:   <urn:yang4owl:schema#>
 PREFIX owl:  <http://www.w3.org/2002/07/owl#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -9,6 +9,7 @@ PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
 CONSTRUCT {
   ?prop a ?ptype ; ys:rawRange ?range ; ?flag true ; ?xp ?path .
+  ?n ys:leafRange ?shRange .
 }
 WHERE {
   ?n ys:valueShape ?sh ; ys:propName ?pn ; ys:resolved ?r ; ys:type ?t0 ; ys:name ?name .
@@ -28,4 +29,8 @@ WHERE {
          IF(BOUND(?lcp), IRI(CONCAT(STR(?base), SUBSTR(?lcp, 2))), ?none),
          IF(BOUND(?tdn), IRI(CONCAT(STR(?base), "types/", ?tdm, "/", ?tdn)), ?none),
          IF(BOUND(?em), IRI(CONCAT(STR(?base), "types/", ?em, "/", ?name)), ?none)) AS ?range)
+  # the range of this leaf for its SHACL property shape: one identity base (not an identity union, whose
+  # members become an sh:or), the enumeration class, or xsd:anyURI for an instance-identifier
+  BIND(IF(?sh IN ("identityref", "enum-typedef", "enumeration"), ?range,
+          IF(?sh = "instance-identifier", xsd:anyURI, ?none)) AS ?shRange)
 }

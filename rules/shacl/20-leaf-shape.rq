@@ -1,0 +1,31 @@
+# SHACL phase 2. One property shape per leaf property on a class, <class>/shape.<prop> (leaf properties are
+# shared by name; their constraints are per class): the leaf's datatype (sh:datatype; sh:nodeKind
+# sh:Literal for rdfs:Literal) or class (identity base, enumeration class: sh:class, IRI values), at most one
+# value for a leaf, max-elements for a leaf-list, its units (ex:unit), if-features, extension statements and
+# ordered-by user. Leafrefs get their shape from rules/shacl/30-leafref.rq; unions from the union rules.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT {
+  ?shape sh:property ?ps .
+  ?ps a sh:PropertyShape ; sh:path ?prop ; sh:datatype ?dt ; sh:class ?cls ; sh:nodeKind ?kind ;
+      sh:maxCount ?max ; ?unitP ?unit ; ?iffP ?iff ; ?extP ?ext ; ?obP ?ob .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:propName ?pn ; ys:valueShape ?sh ; ys:dataParent/ys:classPath ?pp .
+  FILTER(?kw IN ("leaf", "leaf-list") && ?sh != "leafref")
+  BIND(IRI(CONCAT(STR(?base), ?pn)) AS ?prop)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape.", ?pn)) AS ?ps)
+  OPTIONAL { ?n ys:leafRange ?r }
+  BIND(IF(BOUND(?r) && STRSTARTS(STR(?r), STR(xsd:)), ?r, ?none) AS ?dt)
+  BIND(IF(BOUND(?r) && ?r = rdfs:Literal, sh:Literal, IF(BOUND(?r) && !STRSTARTS(STR(?r), STR(xsd:)), sh:IRI, ?none)) AS ?kind)
+  BIND(IF(BOUND(?r) && ?r != rdfs:Literal && !STRSTARTS(STR(?r), STR(xsd:)), ?r, ?none) AS ?cls)
+  OPTIONAL { ?n ys:maxElements ?me }
+  BIND(IF(?kw = "leaf", 1, IF(BOUND(?me) && ?me != "unbounded" && xsd:integer(?me) > 0, xsd:integer(?me), ?none)) AS ?max)
+  OPTIONAL { ?n ys:effectiveUnits ?unit BIND(IRI(CONCAT(STR(?base), "unit")) AS ?unitP) }
+  OPTIONAL { ?n ys:ifFeature ?iff BIND(IRI(CONCAT(STR(?base), "ifFeature")) AS ?iffP) }
+  OPTIONAL { ?n ys:extension ?ext BIND(IRI(CONCAT(STR(?base), "yangExtension")) AS ?extP) }
+  OPTIONAL { ?n ys:orderedBy "user" BIND("user" AS ?ob) BIND(IRI(CONCAT(STR(?base), "orderedBy")) AS ?obP) }
+}

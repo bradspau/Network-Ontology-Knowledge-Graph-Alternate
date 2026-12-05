@@ -3,7 +3,7 @@ PREFIX ys:   <urn:yang4owl:schema#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 CONSTRUCT { ?p rdfs:domain ?d }
 WHERE {
-  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) WHERE { ?p ys:rawDomain ?x } GROUP BY ?p }
+  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) WHERE { ?p ys:rawDomain ?x } GROUP BY ?p HAVING (COUNT(?x) > 0) }
   FILTER(?n = 1)
   ?p ys:rawDomain ?d .
 }

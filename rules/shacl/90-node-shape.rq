@@ -1,0 +1,21 @@
+# SHACL phase 9. A class's NodeShape <class>/shape targets the class. Declared for every class that some
+# rule attached a constraint to (sh:property, sh:sparql, ex:defaultCase, ...) and for every class that
+# receives the nodes of a uses (yang4owl.py declares one per uses group).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?shape a sh:NodeShape ; sh:targetClass ?cls ; rdfs:label ?label . }
+WHERE {
+  {
+    ?shape ?p ?o .
+    FILTER(STRSTARTS(STR(?shape), STR(?base)) && STRENDS(STR(?shape), "/shape"))
+    BIND(IRI(SUBSTR(STR(?shape), 1, STRLEN(STR(?shape)) - 6)) AS ?cls)
+  } UNION {
+    ?n ys:usesGrouping ?g ; ys:classPath ?path .
+    BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?cls)
+    BIND(IRI(CONCAT(STR(?cls), "/shape")) AS ?shape)
+  }
+  BIND(CONCAT("Shape for ", REPLACE(STR(?cls), "^.*/", "")) AS ?label)
+}
