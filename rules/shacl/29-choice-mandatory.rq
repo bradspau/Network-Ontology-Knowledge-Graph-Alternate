@@ -1,0 +1,27 @@
+# SHACL phase 2. A mandatory choice (7.9.4) not under a 'when': some case is present; inside a case, only
+# while that case is present.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?shape sh:sparql ?c . ?c a sh:SPARQLConstraint ; sh:message ?msg ; sh:select ?select . }
+WHERE {
+  ?ch ys:keyword "choice" ; ys:mandatory "true" ; ys:name ?chName ; ys:dataParent/ys:classPath ?pp .
+  FILTER NOT EXISTS { ?ch ys:underWhen true }
+  FILTER NOT EXISTS { ?ch ys:when ?w }
+  OPTIONAL {
+    SELECT ?ch (GROUP_CONCAT(?pr; separator=" || ") AS ?any)
+    WHERE { { SELECT ?ch ?pr WHERE { ?case ys:parent ?ch ; ys:keyword "case" ; ys:name ?cn ; ys:present ?pr . } ORDER BY ?ch ?cn } }
+    GROUP BY ?ch HAVING (COUNT(?pr) > 0)
+  }
+  OPTIONAL { ?ch ys:inCase ?outer OPTIONAL { ?outer ys:present ?cond } }
+  FILTER(!BOUND(?outer) || BOUND(?cond))
+  BIND(CONCAT(IF(BOUND(?any), CONCAT("!(", ?any, ")"), "true"), IF(BOUND(?cond), CONCAT(" && ", ?cond), "")) AS ?filt)
+  BIND(CONCAT(STR(?base), SUBSTR(?pp, 2)) AS ?cls)
+  BIND(IRI(CONCAT(?cls, "/shape")) AS ?shape)
+  BIND(CONCAT("Mandatory choice '", REPLACE(?chName, "^.*:", ""), "': no case is present") AS ?msg)
+  BIND(CONCAT("SELECT $this WHERE {\n  $this a <", ?cls, "> .\n  FILTER(", ?filt, ")\n}") AS ?select)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:mandchoice:", ?pp, ":", ?chName)) AS ?c)
+}

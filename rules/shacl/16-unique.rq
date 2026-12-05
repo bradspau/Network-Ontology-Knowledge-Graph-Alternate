@@ -1,0 +1,41 @@
+# SHACL phase 1. unique (7.8.3): no two entries of the list (of one parent entry) with the same combined
+# values of the named descendant leaves. Each leaf is reached by a property path: the containment links of
+# the containers / lists on the way, then the leaf's property.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?shape sh:sparql ?c . ?c a sh:SPARQLConstraint ; sh:message ?message ; sh:select ?select . }
+WHERE {
+  {
+    SELECT ?u (GROUP_CONCAT(?selfLine; separator="\n") AS ?selfLines) (GROUP_CONCAT(?otherLine; separator="\n") AS ?otherLines)
+    WHERE {
+      { SELECT ?u ?ci (GROUP_CONCAT(?ref; separator="/") AS ?path)
+        WHERE {
+          { SELECT ?u ?ci ?si ?ref WHERE {
+              ?u ys:component ?comp . ?comp ys:index ?ci ; ys:step ?st . ?st ys:index ?si ; ys:node ?x .
+              ?x ys:keyword ?kw ; ys:name ?name .
+              OPTIONAL { ?x ys:propName ?pn }
+              OPTIONAL { ?x ys:dataParent/ys:classPath ?pp }
+              BIND(CONCAT("<", IF(?kw IN ("container", "list"), CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name)),
+                                  CONCAT(STR(?base), ?pn)), ">") AS ?ref)
+            } ORDER BY ?u ?ci ?si }
+        } GROUP BY ?u ?ci HAVING (COUNT(?ref) > 0) ORDER BY ?u ?ci }
+      BIND(CONCAT("  $this ", ?path, " ?k", STR(?ci + 1), " .") AS ?selfLine)
+      BIND(CONCAT("  ?other ", ?path, " ?k", STR(?ci + 1), " .") AS ?otherLine)
+    } GROUP BY ?u HAVING (COUNT(?path) > 0)
+  }
+  ?n ys:unique ?u ; ys:name ?name ; ys:classPath ?path .
+  ?u ys:arg ?arg ; ys:index ?ui .
+  OPTIONAL { ?n ys:dataParent/ys:classPath ?parentPath }
+  BIND(CONCAT(STR(?base), SUBSTR(?path, 2)) AS ?cls)
+  BIND(IF(BOUND(?parentPath), CONCAT(STR(?base), SUBSTR(?parentPath, 2), "/", ysf:hasName(?name)), "") AS ?link)
+  BIND(IF(?link != "", CONCAT("\n  ?parent <", ?link, "> $this .\n  ?parent <", ?link, "> ?other ."), "") AS ?scope)
+  BIND(CONCAT("SELECT $this WHERE {\n  $this a <", ?cls, "> .\n", ?selfLines, "\n  ?other a <", ?cls, "> .\n",
+              ?otherLines, ?scope, "\n  FILTER(?other != $this)\n}") AS ?select)
+  BIND(IRI(CONCAT(?cls, "/shape")) AS ?shape)
+  BIND(CONCAT("Duplicate unique (", ?arg, ") values in list ", ?name) AS ?message)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:unique:", ?path, ":", STR(?ui))) AS ?c)
+}

@@ -1,0 +1,21 @@
+# SHACL phase 3. A non-presence container holding mandatory nodes is itself mandatory (RFC 7950 3, 7.6.5):
+# it exists whenever its parent does, so the parent's containment link needs one value (not under a 'when';
+# in a case, see 36-case-require.rq).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?shape sh:property ?ps . ?ps a sh:PropertyShape ; sh:path ?link ; sh:minCount 1 ; sh:message ?msg . }
+WHERE {
+  ?n ys:keyword "container" ; ys:holdsMandatory true ; ys:name ?name ; ys:dataParent/ys:classPath ?pp .
+  FILTER NOT EXISTS { ?n ys:presence ?pr }
+  FILTER NOT EXISTS { ?n ys:underWhen true }
+  FILTER NOT EXISTS { ?n ys:when ?w }
+  FILTER NOT EXISTS { ?n ys:inCase ?c }
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name))) AS ?link)
+  BIND(CONCAT("Container ", ?name, " holds mandatory nodes, so it must exist") AS ?msg)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:mandcontainer:", STR(?link))) AS ?ps)
+}

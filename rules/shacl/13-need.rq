@@ -1,0 +1,21 @@
+# SHACL phase 1. How many instances a node needs under its parent (ys:need): a mandatory leaf, anydata or
+# anyxml one (a leaf its
+# min-elements, 7.6.5, 7.7.5), a leaf-list or a list with min-elements that many (a list only under a parent
+# class). Whether the need holds unconditionally is decided where it is used: not under a 'when' (its own,
+# or a uses / augment's, 7.21.5), and inside a case only while the case is present (7.9).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?n ys:need ?need }
+WHERE {
+  ?n ys:keyword ?kw .
+  FILTER(?kw IN ("leaf", "leaf-list", "list", "anydata", "anyxml"))
+  OPTIONAL { ?n ys:mandatory ?mand }
+  OPTIONAL { ?n ys:minElements ?me }
+  BIND(COALESCE(xsd:integer(?me), 0) AS ?min)
+  BIND(IF(?kw != "list" && COALESCE(?mand, "") = "true", IF(?min > 1, ?min, 1), ?min) AS ?need)
+  FILTER(?need > 0 && (?kw != "list" || EXISTS { ?n ys:dataParent ?p }))
+}

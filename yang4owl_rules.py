@@ -24,7 +24,7 @@ import argparse
 import logging
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
@@ -227,6 +227,24 @@ class YangSchemaGraphBuilder:
         u = leaf.search_one("units")
         if u is not None:
             g.add((n, YS.units, Literal(u.arg)))
+        if t is not None and not self.conv._require_instance(t):
+            g.add((n, YS.requireInstance, Literal(False)))
+        # default (7.6.1, 7.7.4): the node's own, else the nearest typedef's; for an identityref, the identity
+        dflts, src = leaf.search("default"), leaf
+        if not dflts and t is not None:
+            for x in self.conv._type_chain(t):
+                td = self.conv._lookup_typedef(x)
+                if td is not None and td[2].search_one("default") is not None:
+                    dflts, src = [td[2].search_one("default")], td[2]
+                    break
+        info = self.conv._leaf_type_info(leaf) if dflts else None
+        ident = info is not None and getattr(info[1], "arg", None) == "identityref"
+        for d in dflts:
+            dn = BNode()
+            g.add((n, YS.default, dn))
+            g.add((dn, YS.value, Literal(d.arg)))
+            if ident:
+                g.add((dn, YS.identityPath, Literal(str(self.conv._get_identity_uri(src, d.arg))[len(str(self.conv.ex)):])))
         ptr = getattr(leaf, "i_leafref_ptr", None)
         if ptr and ptr[0] is not None:
             up = self.conv._schema_up(ptr[0])
@@ -418,6 +436,62 @@ class YangSchemaGraphBuilder:
             n = self.conv._schema_up(n)
         return "/".join(reversed(segs))
 
+    def _unique(self, lst: Any, n: BNode, ui: int, u: Any) -> None:
+        """A list's unique statement (7.8.3): each descendant schema node identifier as its steps (the
+        container / list nodes on the way, then the leaf; choice / case steps are flattened). Left out when
+        a step is not found or the last is not a leaf (yang4owl.py does not enforce it then)."""
+        comps = []
+        for nodeid in u.arg.split():
+            steps, cur = [], lst
+            names = [s.split(":")[-1] for s in nodeid.split("/") if s]
+            for i, step in enumerate(names):
+                child = self.conv._schema_child(cur, step)
+                if child is None or (i == len(names) - 1 and child.keyword not in ("leaf", "leaf-list")):
+                    return
+                if i == len(names) - 1 or child.keyword in ("container", "list"):
+                    steps.append(child)
+                cur = child
+            comps.append(steps)
+        g = self.graph
+        un = BNode()
+        g.add((n, YS.unique, un))
+        g.add((un, YS["index"], Literal(ui)))
+        g.add((un, YS.arg, Literal(" ".join(u.arg.split()))))
+        for ci, steps in enumerate(comps):
+            cn = BNode()
+            g.add((un, YS.component, cn))
+            g.add((cn, YS["index"], Literal(ci)))
+            for si, st in enumerate(steps):
+                sn = BNode()
+                g.add((cn, YS.step, sn))
+                g.add((sn, YS["index"], Literal(si)))
+                g.add((sn, YS.node, self._node(st)))
+
+    def _context(self, c: Any) -> Tuple[bool, bool, List[Any]]:
+        """Where a node lands on its class (the nearest container / list, or the module): whether a uses or
+        augment with a 'when' brought it there (7.21.5: it exists only while that holds), whether a top-level
+        augment did (converted after its class, by yang4owl.py's augment pass), and the cases it sits in on
+        that class, innermost first."""
+        under_when = late = False
+        cases: List[Any] = []
+        x = c
+        while True:
+            aug = getattr(x, "i_augment", None)
+            if aug is not None:
+                under_when = under_when or aug.search_one("when") is not None
+                late = late or aug.parent.keyword in ("module", "submodule")
+            if x.keyword == "case" and x is not c:
+                cases.append(x)
+            up = self.conv._schema_up(x)
+            if up is None or up.keyword not in ("choice", "case"):
+                break
+            x = up
+        base = getattr(up, "i_uses", None) or []
+        for u in getattr(c, "i_uses", None) or []:
+            if not any(u is b for b in base) and u.search_one("when") is not None:
+                under_when = True
+        return under_when, late, cases
+
     def _augment_module(self, stmt: Any) -> Optional[str]:
         """The module of the innermost top-level augment that added the node (or an ancestor), if any."""
         n = stmt
@@ -460,12 +534,23 @@ class YangSchemaGraphBuilder:
                 s = c.search_one(kw)
                 if s is not None and s.arg:
                     g.add((n, pred, Literal(s.arg)))
+            if c.keyword == "choice" and c.search_one("default") is not None:
+                g.add((n, YS.defaultCase, Literal(f"{c.arg}: {c.search_one('default').arg}")))
             for kw, pred in (("when", YS.when), ("if-feature", YS.ifFeature)):
                 for s in c.search(kw):
                     g.add((n, pred, Literal(_norm(s.arg))))
             mod = self._augment_module(c)
             if mod is not None:
                 g.add((n, YS.augmentModule, Literal(mod)))
+            under_when, late, cases = self._context(c)
+            if under_when:
+                g.add((n, YS.underWhen, Literal(True)))
+            if late:
+                g.add((n, YS.lateAugment, Literal(True)))
+            for i, case in enumerate(cases):
+                g.add((n, YS.inCaseAll, self._node(case)))
+                if i == 0:
+                    g.add((n, YS.inCase, self._node(case)))
             self._extension_uses(c, n)
             if c.keyword in ("leaf", "leaf-list"):
                 self._leaf_facts(c, n)
@@ -479,6 +564,8 @@ class YangSchemaGraphBuilder:
                     leaf = self.conv._schema_child(c, kname.split(":")[-1], leaf_only=True)
                     if leaf is not None:
                         g.add((kn, YS.leaf, self._node(leaf)))
+            for ui, u in enumerate(c.search("unique") if c.keyword == "list" else []):
+                self._unique(c, n, ui, u)
             if c.keyword in ("container", "list"):
                 for u in self._landing_uses(c):
                     if getattr(u, "i_grouping", None) is not None:

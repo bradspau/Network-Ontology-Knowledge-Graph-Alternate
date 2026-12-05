@@ -1,0 +1,25 @@
+# SHACL phase 2. min-elements / max-elements of a list (7.7.5-6) count its entries under one parent entry:
+# on the parent's containment link (the minimum only when it holds unconditionally, not in a case).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?shape sh:property ?ps . ?ps a sh:PropertyShape ; sh:path ?link ; sh:minCount ?min ; sh:maxCount ?max ; sh:message ?msg . }
+WHERE {
+  ?n ys:keyword "list" ; ys:name ?name ; ys:dataParent/ys:classPath ?pp .
+  OPTIONAL { ?n ys:minElements ?mi }
+  OPTIONAL { ?n ys:maxElements ?ma }
+  BIND(COALESCE(xsd:integer(?mi), 0) AS ?mine)
+  BIND(IF(BOUND(?ma) && ?ma != "unbounded", xsd:integer(?ma), 0) AS ?maxe)
+  BIND(?mine > 0 && NOT EXISTS { ?n ys:underWhen true } && NOT EXISTS { ?n ys:when ?w }
+       && NOT EXISTS { ?n ys:inCase ?c } AS ?required)
+  FILTER(?required || ?maxe > 0)
+  BIND(IF(?required, ?mine, ?none) AS ?min)
+  BIND(IF(?maxe > 0, ?maxe, ?none) AS ?max)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name))) AS ?link)
+  BIND(CONCAT("List ", ?name, ": ", STR(?mine), " to ", IF(?maxe > 0, STR(?maxe), "unbounded"), " entries") AS ?msg)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:elements:", STR(?link))) AS ?ps)
+}

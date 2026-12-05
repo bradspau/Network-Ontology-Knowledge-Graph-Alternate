@@ -1,0 +1,28 @@
+# SHACL phase 2. A choice (7.9) on its parent class: nodes from at most one case (an sh:sparql constraint
+# when two or more cases have nodes).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT {
+  ?shape sh:sparql ?c .
+  ?c a sh:SPARQLConstraint ; sh:message ?msg ; sh:select ?select .
+}
+WHERE {
+  { SELECT ?ch (COUNT(?case) AS ?n) (GROUP_CONCAT(?term; separator=" + ") AS ?total) (GROUP_CONCAT(?cn; separator=", ") AS ?names)
+    WHERE {
+      { SELECT ?ch ?case ?cn ?term WHERE {
+          ?case ys:parent ?ch ; ys:keyword "case" ; ys:name ?cn ; ys:present ?pr .
+          ?ch ys:keyword "choice" .
+          BIND(CONCAT("IF(", ?pr, ", 1, 0)") AS ?term)
+        } ORDER BY ?ch ?cn }
+    } GROUP BY ?ch HAVING (COUNT(?case) > 1) }
+  ?ch ys:name ?chName ; ys:dataParent/ys:classPath ?pp .
+  BIND(CONCAT(STR(?base), SUBSTR(?pp, 2)) AS ?cls)
+  BIND(IRI(CONCAT(?cls, "/shape")) AS ?shape)
+  BIND(CONCAT("Choice '", REPLACE(?chName, "^.*:", ""), "': nodes from more than one case (", ?names, ")") AS ?msg)
+  BIND(CONCAT("SELECT $this WHERE {\n  $this a <", ?cls, "> .\n  FILTER((", ?total, ") > 1)\n}") AS ?select)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:choice:", ?pp, ":", ?chName)) AS ?c)
+}

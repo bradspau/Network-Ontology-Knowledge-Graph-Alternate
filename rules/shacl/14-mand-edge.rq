@@ -1,0 +1,18 @@
+# SHACL phase 1. A non-presence container that exists whenever its parent does (no 'when' on it or on the
+# uses / augment that put it there, not in a case, converted with its parent: not added by a top-level
+# augment) passes its mandatory nodes up to the parent (RFC 7950 3, 7.6.5): ys:mandEdge to the parent.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?n ys:mandEdge ?p }
+WHERE {
+  ?n ys:keyword "container" ; ys:dataParent ?p .
+  FILTER NOT EXISTS { ?n ys:presence ?pr }
+  FILTER NOT EXISTS { ?n ys:underWhen true }
+  FILTER NOT EXISTS { ?n ys:when ?w }
+  FILTER NOT EXISTS { ?n ys:inCase ?c }
+  FILTER NOT EXISTS { ?n ys:lateAugment true }
+}

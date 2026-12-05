@@ -1,0 +1,13 @@
+# SHACL phase 2. A choice's default case (7.9.3), recorded on its parent class's NodeShape.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?shape ?p ?dc }
+WHERE {
+  ?ch ys:keyword "choice" ; ys:defaultCase ?dc ; ys:dataParent/ys:classPath ?pp .
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), "defaultCase")) AS ?p)
+}

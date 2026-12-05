@@ -1,0 +1,19 @@
+# SHACL phase 2. A class holds mandatory nodes when a node needed unconditionally lands on it (ys:need, or a
+# mandatory choice not in a case) or on a container below it that passes them up (ys:mandEdge). Nodes a
+# top-level augment adds do not count: yang4owl.py converts them after deciding the container.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?c ys:holdsMandatory true }
+WHERE {
+  { ?r ys:need ?need } UNION { ?r ys:keyword "choice" ; ys:mandatory "true" }
+  ?r ys:dataParent ?p .
+  FILTER NOT EXISTS { ?r ys:underWhen true }
+  FILTER NOT EXISTS { ?r ys:when ?w }
+  FILTER NOT EXISTS { ?r ys:inCase ?case }
+  FILTER NOT EXISTS { ?r ys:lateAugment true }
+  ?p ys:mandEdge* ?c .
+}

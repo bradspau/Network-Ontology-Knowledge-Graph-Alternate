@@ -1,0 +1,25 @@
+# SHACL phase 1. The SPARQL condition "this case is present" (7.9): some node of the case is on $this. The
+# case's nodes are its leaves (their properties) and its containers / lists (their containment links), also
+# those of choices nested in it.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?case ys:present ?present }
+WHERE {
+  { SELECT ?case (GROUP_CONCAT(?ref; separator="|") AS ?refs)
+    WHERE {
+      { SELECT DISTINCT ?case ?ref WHERE {
+          ?n ys:inCaseAll ?case ; ys:keyword ?kw ; ys:dataParent/ys:classPath ?pp .
+          OPTIONAL { ?n ys:propName ?pn }
+          OPTIONAL { ?n ys:name ?name }
+          BIND(IF(?kw IN ("container", "list"), CONCAT(STR(?base), SUBSTR(?pp, 2), "/", ysf:hasName(?name)),
+                  IF(BOUND(?pn), CONCAT(STR(?base), ?pn), ?none)) AS ?iri)
+          FILTER(BOUND(?iri))
+          BIND(CONCAT("<", ?iri, ">") AS ?ref)
+        } ORDER BY ?case ?iri }
+    } GROUP BY ?case HAVING (COUNT(?ref) > 0) }
+  BIND(CONCAT("EXISTS { $this ", ?refs, " ?caseNode }") AS ?present)
+}

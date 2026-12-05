@@ -1,0 +1,30 @@
+# SHACL phase 2. A leafref leaf (9.9) on its parent class: values are instances of the target's class (not
+# with require-instance false, 9.9.3), at most one for a leaf (max-elements for a leaf-list), its need when
+# that holds unconditionally.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT {
+  ?shape sh:property ?ps .
+  ?ps a sh:PropertyShape ; sh:path ?prop ; sh:class ?cls ; sh:nodeKind ?kind ; sh:minCount ?min ; sh:maxCount ?max ; sh:message ?msg .
+}
+WHERE {
+  ?n ys:valueShape "leafref" ; ys:keyword ?kw ; ys:name ?name ; ys:propName ?pn ; ys:leafrefClassPath ?lcp ;
+     ys:dataParent/ys:classPath ?pp .
+  BIND(NOT EXISTS { ?n ys:requireInstance false } AS ?require)
+  OPTIONAL { ?n ys:need ?need FILTER NOT EXISTS { ?n ys:underWhen true } FILTER NOT EXISTS { ?n ys:when ?w }
+             FILTER NOT EXISTS { ?n ys:inCase ?c } }
+  OPTIONAL { ?n ys:maxElements ?me }
+  BIND(IRI(CONCAT(STR(?base), ?pn)) AS ?prop)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IF(?require, IRI(CONCAT(STR(?base), SUBSTR(?lcp, 2))), ?none) AS ?cls)
+  BIND(IF(?require, sh:IRI, ?none) AS ?kind)
+  BIND(IF(BOUND(?need), ?need, ?none) AS ?min)
+  BIND(IF(?kw = "leaf", 1, IF(BOUND(?me) && ?me != "unbounded" && xsd:integer(?me) > 0, xsd:integer(?me), ?none)) AS ?max)
+  BIND(IF(?require, CONCAT("Leafref ", ?pn, " must target an instance of ", REPLACE(?lcp, "^.*/", "")),
+          CONCAT("Leafref ", ?pn, " (require-instance false)")) AS ?msg)
+  BIND(IRI(CONCAT("urn:yang4owl:bnode:leafref:", ?pp, ":", ?pn)) AS ?ps)
+}

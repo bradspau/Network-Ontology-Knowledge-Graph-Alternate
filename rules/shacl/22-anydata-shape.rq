@@ -1,0 +1,24 @@
+# SHACL phase 2. anydata / anyxml on its parent class (7.10): one literal of the subtree (rdf:JSON /
+# rdf:XMLLiteral), at most one, required when mandatory and that holds unconditionally; if-features.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT {
+  ?shape sh:property ?ps .
+  ?ps a sh:PropertyShape ; sh:path ?prop ; sh:datatype ?dt ; sh:maxCount 1 ; sh:minCount ?min ; ?iffP ?iff .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:propName ?pn ; ys:dataParent/ys:classPath ?pp .
+  FILTER(?kw IN ("anydata", "anyxml"))
+  BIND(IF(?kw = "anyxml", rdf:XMLLiteral, rdf:JSON) AS ?dt)
+  BIND(IRI(CONCAT(STR(?base), ?pn)) AS ?prop)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape")) AS ?shape)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape.", ?pn)) AS ?ps)
+  OPTIONAL { ?n ys:need ?need FILTER NOT EXISTS { ?n ys:underWhen true } FILTER NOT EXISTS { ?n ys:when ?w }
+             FILTER NOT EXISTS { ?n ys:inCase ?c } }
+  BIND(IF(BOUND(?need), ?need, ?none) AS ?min)
+  OPTIONAL { ?n ys:ifFeature ?iff BIND(IRI(CONCAT(STR(?base), "ifFeature")) AS ?iffP) }
+}

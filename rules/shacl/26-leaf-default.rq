@@ -1,0 +1,23 @@
+# SHACL phase 2. A leaf's default (7.6.1; its own, else the nearest typedef's) on its property shape as a
+# value of the leaf's range: sh:defaultValue (not validated); a leaf-list's defaults (7.7.4) ex:yangDefault.
+# An identity, an enum individual (types/...), a typed literal for an XSD range, else a plain literal.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX ysf:  <urn:yang4owl:function#>
+CONSTRUCT { ?ps ?p ?v }
+WHERE {
+  ?n ys:keyword ?kw ; ys:propName ?pn ; ys:valueShape ?sh ; ys:dataParent/ys:classPath ?pp ; ys:default ?d .
+  FILTER(?kw IN ("leaf", "leaf-list") && ?sh != "leafref")
+  ?d ys:value ?raw .
+  OPTIONAL { ?d ys:identityPath ?ip }
+  OPTIONAL { ?n ys:leafRange ?r }
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?pp, 2), "/shape.", ?pn)) AS ?ps)
+  BIND(IF(?kw = "leaf", sh:defaultValue, IRI(CONCAT(STR(?base), "yangDefault"))) AS ?p)
+  BIND(IF(BOUND(?ip), IRI(CONCAT(STR(?base), ?ip)),
+       IF(BOUND(?r) && ?r = xsd:boolean, STRDT(IF(?raw = "true", "true", "false"), xsd:boolean),
+       IF(BOUND(?r) && STRSTARTS(STR(?r), STR(xsd:)), STRDT(?raw, ?r),
+       IF(BOUND(?r) && CONTAINS(STR(?r), "/types/"), IRI(CONCAT(STR(?r), "/", ?raw)), STR(?raw))))) AS ?v)
+}
