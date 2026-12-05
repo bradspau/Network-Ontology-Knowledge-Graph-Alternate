@@ -1,0 +1,12 @@
+# Phase 5. A leaf property that only augments define is attributed to each augmenting module.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?prop rdfs:isDefinedBy ?module ; prov:wasAttributedTo ?module . }
+WHERE {
+  ?l ys:property ?prop ; ys:augmentModule ?mod .
+  FILTER NOT EXISTS { ?l2 ys:property ?prop . FILTER NOT EXISTS { ?l2 ys:augmentModule ?any } }
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?module)
+}

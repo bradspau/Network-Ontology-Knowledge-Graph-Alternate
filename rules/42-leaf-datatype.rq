@@ -1,0 +1,17 @@
+# Phase 4. Scalar leaves: a DatatypeProperty ranging over the datatype of the first step on the leaf's type
+# chain that maps to one (rules/05-type-xsd.rq), else xsd:string.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?prop a owl:DatatypeProperty ; ys:rawRange ?range . }
+WHERE {
+  ?n ys:valueShape "scalar" ; ys:propName ?pn ; ys:type ?t0 .
+  BIND(IRI(CONCAT(STR(?base), ?pn)) AS ?prop)
+  OPTIONAL {
+    ?t0 (ys:typedef/ys:type)* ?s . ?s ys:xsd ?x .
+    FILTER NOT EXISTS { ?t0 (ys:typedef/ys:type)* ?e . ?e ys:xsd ?y . ?e (ys:typedef/ys:type)+ ?s . }
+  }
+  BIND(COALESCE(?x, xsd:string) AS ?range)
+}

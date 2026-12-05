@@ -1,0 +1,20 @@
+# Phase 0. A leaf's effective units (RFC 7950 7.3.3): its own, else those of the nearest typedef on its chain.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?n ys:effectiveUnits ?u }
+WHERE {
+  { ?n ys:keyword ?kw ; ys:units ?u . FILTER(?kw IN ("leaf", "leaf-list")) }
+  UNION {
+    ?n ys:keyword ?kw ; ys:type ?t0 .
+    FILTER(?kw IN ("leaf", "leaf-list"))
+    FILTER NOT EXISTS { ?n ys:units ?own }
+    ?t0 (ys:typedef/ys:type)* ?s . ?s ys:typedef ?td . ?td ys:units ?u .
+    FILTER NOT EXISTS {
+      ?t0 (ys:typedef/ys:type)* ?e . ?e ys:typedef ?td2 . ?td2 ys:units ?u2 .
+      ?td2 ys:type/(ys:typedef/ys:type)* ?s .
+    }
+  }
+}

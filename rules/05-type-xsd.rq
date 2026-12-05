@@ -1,0 +1,21 @@
+# Phase 0. The XSD datatype a type step maps to directly: a YANG built-in, or one of a few well-known typedefs
+# (as written, prefix included). A leaf's datatype is that of the first such step on its typedef chain.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?s ys:xsd ?xsd }
+WHERE {
+  ?s a ys:TypeUse ; ys:arg ?arg .
+  VALUES (?key ?xsd) {
+    ("binary" xsd:base64Binary) ("bits" rdfs:Literal) ("boolean" xsd:boolean) ("decimal64" xsd:decimal)
+    ("empty" xsd:boolean) ("enumeration" rdfs:Literal) ("int8" xsd:byte) ("int16" xsd:short) ("int32" xsd:int)
+    ("int64" xsd:long) ("string" xsd:string) ("uint8" xsd:unsignedByte) ("uint16" xsd:unsignedShort)
+    ("uint32" xsd:unsignedInt) ("uint64" xsd:unsignedLong)
+    ("inet:ip-address" xsd:string) ("yang:date-and-time" xsd:dateTime) ("yang:counter32" xsd:unsignedInt)
+    ("yang:counter64" xsd:unsignedLong) ("inet:uri" xsd:anyURI)
+  }
+  FILTER(?arg = ?key || (!CONTAINS(?key, ":") && STRAFTER(?arg, ":") = ?key))
+}

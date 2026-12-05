@@ -1,0 +1,25 @@
+# Phase 5. Per-path facts reach a shared leaf property only when every leaf mapped to it agrees: state
+# (effective config false), deprecated (status deprecated / obsolete), and one effective unit.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?prop ?flag ?value }
+WHERE {
+  ?l ys:property ?prop ; ys:keyword ?kw . FILTER(?kw IN ("leaf", "leaf-list"))
+  {
+    FILTER NOT EXISTS { ?l2 ys:property ?prop ; ys:keyword ?k2 . FILTER(?k2 IN ("leaf", "leaf-list"))
+                        FILTER NOT EXISTS { ?l2 ys:config false } }
+    BIND(IRI(CONCAT(STR(?base), "isStateData")) AS ?flag) BIND(true AS ?value)
+  } UNION {
+    FILTER NOT EXISTS { ?l2 ys:property ?prop ; ys:keyword ?k2 . FILTER(?k2 IN ("leaf", "leaf-list"))
+                        FILTER NOT EXISTS { ?l2 ys:status ?st FILTER(?st IN ("deprecated", "obsolete")) } }
+    BIND(owl:deprecated AS ?flag) BIND(true AS ?value)
+  } UNION {
+    ?l ys:effectiveUnits ?value .
+    FILTER NOT EXISTS { ?l2 ys:property ?prop ; ys:keyword ?k2 . FILTER(?k2 IN ("leaf", "leaf-list"))
+                        FILTER NOT EXISTS { ?l2 ys:effectiveUnits ?value } }
+    BIND(IRI(CONCAT(STR(?base), "unit")) AS ?flag)
+  }
+}

@@ -27,7 +27,7 @@ python -m pytest tests -k "not behaviour and not readme"   # quicker structural 
 | `test_rfc7950_misc.py` | on the synthetic `misc-test.yang` + submodule `misc-sub.yang`: defaults (own, typedef-inherited, enum, identity, leaf-list, choice default case), ordered-by, anydata/anyxml, module-level leaf-list/anyxml/uses/choice, action and nested notification, submodule ownership, extensions, module metadata, bit positions, error-message/error-app-tag, import revision-date mismatch |
 | `test_archive.py` | `yang/*/archive/`: archived modules stay out of the ontology, no active module imports one, and the archived VPN models still convert cleanly |
 | `test_fixture_modules.py` | units inheritance and must comparisons on `fixtures/yang` |
-| `test_rules.py` | the declarative rule layer (`yang4owl_rules.py`, `rules/*.rq`) reproduces the part of the TBox it covers (`COVERAGE`: container/list classes, grouping classes and links, containment and `has_<list>` properties so far) for every committed conversion and the structure / misc / deviation / features fixtures |
+| `test_rules.py` | the declarative rule layer (`yang4owl_rules.py`, `rules/*.rq`) reproduces the part of the TBox it covers (`COVERAGE`: container/list classes, grouping classes and links, containment, `has_<list>`, leaf and overlay properties so far) for every committed conversion and the structure / misc / deviation / features fixtures |
 | `test_lint.py` | pyflakes (converter and rule layer) |
 
 Synthetic modules for RFC 7950 constructs the real models don't use live in `fixtures/yang/layer1-fixtures/` (converted with `--only`, never part of the ontology); when the converter learns a new statement, add a fixture there and a test.

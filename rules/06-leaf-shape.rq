@@ -1,0 +1,29 @@
+# Phase 0. What kind of value a leaf has, from its type resolved one typedef level (ys:resolved):
+# identityref, leafref, identity-union (a union whose members all end in identityrefs with a base, through
+# typedefs and nested unions), union, instance-identifier, enum-typedef, enumeration (inline) or scalar.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?n ys:valueShape ?shape ; ys:resolved ?r . }
+WHERE {
+  ?n ys:keyword ?kw ; ys:type ?t0 .
+  FILTER(?kw IN ("leaf", "leaf-list"))
+  OPTIONAL { ?t0 ys:typedef/ys:type ?t1 }
+  BIND(COALESCE(?t1, ?t0) AS ?r)
+  ?r ys:arg ?ra .
+  BIND(?ra = "union" && EXISTS { ?r ys:member ?m }
+       && NOT EXISTS {
+         ?r (ys:member|ys:typedef/ys:type)+ ?x . ?x ys:arg ?xa .
+         FILTER NOT EXISTS { ?x ys:typedef ?xtd }
+         FILTER(?xa != "union" && (?xa != "identityref" || NOT EXISTS { ?x ys:baseName ?xb }))
+       } AS ?identityUnion)
+  BIND(IF(?ra = "identityref", "identityref",
+       IF(?ra = "leafref", "leafref",
+       IF(?identityUnion, "identity-union",
+       IF(?ra = "union", "union",
+       IF(?ra = "instance-identifier", "instance-identifier",
+       IF(?ra = "enumeration" && BOUND(?t1), "enum-typedef",
+       IF(?ra = "enumeration", "enumeration", "scalar"))))))) AS ?shape)
+}

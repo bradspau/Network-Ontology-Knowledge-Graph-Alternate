@@ -1,0 +1,31 @@
+# Phase 4. Object-valued leaves: an ObjectProperty ranging over the identity base, the leafref target's
+# class (with the path as ex:xpathPath), the bases of an identity union, or the enumeration class
+# (types/<module>/<typedef name>, or types/<module>/<leaf name> for an inline enumeration). An
+# instance-identifier is flagged ex:isInstanceIdentifier. Plain unions are DatatypeProperties (SHACL sh:or).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?prop a ?ptype ; ys:rawRange ?range ; ?flag true ; ?xp ?path .
+}
+WHERE {
+  ?n ys:valueShape ?sh ; ys:propName ?pn ; ys:resolved ?r ; ys:type ?t0 ; ys:name ?name .
+  BIND(IRI(CONCAT(STR(?base), ?pn)) AS ?prop)
+  BIND(IF(?sh = "union", owl:DatatypeProperty, IF(?sh = "scalar", ?none, owl:ObjectProperty)) AS ?ptype)
+  FILTER(BOUND(?ptype))
+  OPTIONAL { FILTER(?sh = "identityref") ?r ys:baseModule ?bm ; ys:baseName ?bn . }
+  OPTIONAL { FILTER(?sh = "identity-union")
+             ?r (ys:member|ys:typedef/ys:type)+ ?x . ?x ys:arg "identityref" ; ys:baseModule ?bm ; ys:baseName ?bn . }
+  OPTIONAL { FILTER(?sh = "leafref") ?n ys:leafrefClassPath ?lcp . ?r ys:path ?path .
+             BIND(IRI(CONCAT(STR(?base), "xpathPath")) AS ?xp) }
+  OPTIONAL { FILTER(?sh = "enum-typedef") ?t0 ys:typedef ?td . ?td ys:module ?tdm ; ys:name ?tdn . }
+  OPTIONAL { FILTER(?sh = "enumeration") ?r ys:module ?em . }
+  BIND(IF(?sh = "instance-identifier", IRI(CONCAT(STR(?base), "isInstanceIdentifier")), ?none) AS ?flag)
+  BIND(COALESCE(
+         IF(BOUND(?bn), IRI(CONCAT(STR(?base), "identity/", ?bm, "/", ?bn)), ?none),
+         IF(BOUND(?lcp), IRI(CONCAT(STR(?base), SUBSTR(?lcp, 2))), ?none),
+         IF(BOUND(?tdn), IRI(CONCAT(STR(?base), "types/", ?tdm, "/", ?tdn)), ?none),
+         IF(BOUND(?em), IRI(CONCAT(STR(?base), "types/", ?em, "/", ?name)), ?none)) AS ?range)
+}

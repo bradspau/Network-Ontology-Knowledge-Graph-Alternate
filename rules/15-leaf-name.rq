@@ -1,0 +1,28 @@
+# Phase 1. Leaf properties are shared by leaf name (ex:<name>). A name used by both object-valued leaves
+# (identityref, leafref, identity-union, instance-identifier, enumerations) and literal-valued ones
+# (scalar, union) keeps ex:<name> for literal values ("class" for object ones: the ABox uses ex:class with
+# identities); the other kind becomes <name>-ref (object) / <name>-value (literal), or <name>-object /
+# <name>-datatype if a leaf already has that name. anydata / anyxml count as literal-valued.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?n ys:propName ?pn }
+WHERE {
+  {
+    ?n ys:valueShape ?sh ; ys:name ?name .
+    BIND(IF(?sh IN ("scalar", "union"), "datatype", "object") AS ?k)
+  } UNION {
+    ?n ys:keyword ?akw ; ys:name ?name . FILTER(?akw IN ("anydata", "anyxml"))
+    BIND("datatype" AS ?k)
+  }
+  BIND(EXISTS { ?o ys:name ?name ; ys:valueShape ?sh2 .
+                FILTER(IF(?sh2 IN ("scalar", "union"), "datatype", "object") != ?k) }
+       && EXISTS { ?o3 ys:name ?name ; ys:valueShape ?sh3 .
+                   FILTER(IF(?sh3 IN ("scalar", "union"), "datatype", "object") = ?k) } AS ?both)
+  BIND(IF(?name = "class", "object", "datatype") AS ?keep)
+  BIND(CONCAT(?name, IF(?k = "object", "-ref", "-value")) AS ?cand)
+  BIND(IF(!?both || ?k = ?keep, ?name,
+          IF(EXISTS { ?o2 ys:valueShape ?any ; ys:name ?cand }, CONCAT(?name, "-", ?k), ?cand)) AS ?pn)
+}
