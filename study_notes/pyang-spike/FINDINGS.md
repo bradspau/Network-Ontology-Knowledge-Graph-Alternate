@@ -125,3 +125,16 @@ action / notification contents (converted as stubs), and submodule ownership.
 * Replace name lookups with pyang pointers (finding 3), after the provenance decision.
 * Keep `compare_trees.py` as a check while switching: on the new front end, the converter side should
   still match pyang node for node.
+
+## Follow-up: provenance prefix (finding 3) — recommendation
+
+Adopt the RFC namespace (`c.i_module`'s prefix) in `prov:wasDerivedFrom`. Checked:
+
+* pyang, as a schema node identifier: a deviation of `/nwi:network-inventory/nil:locations/nil:location/nwi:uuid`
+  fails ("node ietf-network-inventory::uuid is not found"); `.../nil:uuid` is accepted. The current
+  strings are not valid YANG paths, and the README describes them as "the exact YANG XPath path".
+* Nothing is lost: the defining module stays in the graph through `rdfs:subClassOf <grouping/<module>/<name>>`
+  (e.g. `location` ⊑ `grouping/ietf-network-inventory/basic-common-entity-attributes`).
+* Cost: at least 122 of 868 provenance literals in the combined output change (segments of grouping
+  nodes, e.g. `.../nil:location?list/nwi:alias?leaf` → `nil:alias?leaf`); the committed outputs are
+  regenerated once and the README's provenance examples rechecked. The ABox does not use provenance.
