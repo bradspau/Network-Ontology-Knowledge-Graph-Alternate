@@ -1,0 +1,18 @@
+# A container or list is an OWL class at its class path (yang4owl.py _process_container / _process_list):
+# label = the node name, provenance = its YANG path, description = rdfs:comment.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?class a owl:Class ;
+         rdfs:label ?name ;
+         prov:wasDerivedFrom ?prov ;
+         rdfs:comment ?description .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:name ?name ; ys:classPath ?path ; ys:provPath ?prov .
+  FILTER(?kw IN ("container", "list"))
+  OPTIONAL { ?n ys:description ?description }
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?class)
+}

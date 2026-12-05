@@ -1,0 +1,30 @@
+# Per-node YANG facts recorded on the class: deprecated / obsolete status (owl:deprecated), each if-feature
+# (ex:ifFeature), ordered-by user on a list (ex:orderedBy), and a 'when' on the node itself as a comment.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?class owl:deprecated ?deprecated ;
+         ?ifFeatureP ?feature ;
+         ?orderedByP ?orderedBy ;
+         rdfs:comment ?conditional .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:classPath ?path .
+  FILTER(?kw IN ("container", "list"))
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?class)
+  {
+    ?n ys:status ?status FILTER(?status IN ("deprecated", "obsolete"))
+    BIND(true AS ?deprecated)
+  } UNION {
+    ?n ys:ifFeature ?feature
+    BIND(IRI(CONCAT(STR(?base), "ifFeature")) AS ?ifFeatureP)
+  } UNION {
+    ?n ys:orderedBy "user"
+    BIND("user" AS ?orderedBy)
+    BIND(IRI(CONCAT(STR(?base), "orderedBy")) AS ?orderedByP)
+  } UNION {
+    ?n ys:when ?when
+    BIND(CONCAT("Conditional: exists when ", ?when) AS ?conditional)
+  }
+}

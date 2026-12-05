@@ -1,0 +1,173 @@
+"""Declarative rule layer for yang4owl (noka-71p.3): YANG -> schema graph -> SPARQL CONSTRUCT rules -> OWL.
+
+yang4owl.py builds the OWL TBox and the SHACL shapes in Python. This module builds (part of) the same output
+from declarative rules instead:
+
+  1. pyang validates the modules exactly as yang4owl.py does (same staging, features, deviations), and the
+     resolved schema tree (i_children) is emitted as an RDF *schema graph*: one node per schema node, with
+     the facts a mapping needs (keyword, name, class path, provenance path, effective config, description,
+     status, when, if-feature, ordered-by, the module of the augment that added it). Vocabulary: ys:.
+  2. The SPARQL CONSTRUCT rules in rules/*.rq run over that graph (rdflib) and their results are merged.
+
+Coverage is by slice; the rules cover what COVERED lists, and tests/test_rules.py checks that their
+output is graph-isomorphic to the same triples of yang4owl.py's output for every committed conversion.
+
+    python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \\
+        --base-uri http://www.huawei.com/ontology --output rules-out.ttl [--schema-graph schema.ttl]
+"""
+import argparse
+import logging
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set
+
+from rdflib import BNode, Graph, Literal, Namespace
+from rdflib.namespace import RDF, XSD
+
+from yang4owl import YANGToOWL, extract_module_name, stage_yang_root
+
+YS = Namespace("urn:yang4owl:schema#")
+RULES = Path(__file__).resolve().parent / "rules"
+
+# The slice the rules cover: (keywords of the schema nodes whose subjects they describe, predicates).
+# tests/test_rules.py compares exactly these triples with yang4owl.py's output.
+COVERED = {
+    "class": (("container", "list"),
+              ("rdf:type owl:Class", "rdfs:label", "rdfs:comment", "prov:wasDerivedFrom", "ex:isStateData",
+               "ex:ifFeature", "owl:deprecated", "ex:orderedBy", "rdfs:isDefinedBy", "prov:wasAttributedTo")),
+}
+
+DATA = ("container", "list", "leaf", "leaf-list", "anydata", "anyxml", "choice", "case")
+SKIP = ("rpc", "action", "notification", "input", "output")
+
+
+def _norm(s: str) -> str:
+    return " ".join(s.split())
+
+
+class SchemaGraphBuilder:
+    """pyang's validated tree (as yang4owl.py validates it) as an RDF schema graph."""
+
+    def __init__(self, yang_dir: str, main_module: str, features: Optional[Dict[str, Set[str]]] = None):
+        self.conv = YANGToOWL(yang_dir, "urn:unused", features=features)
+        self.conv.resolver.load_all_modules([main_module])
+        self.conv._register_submodules()
+        self.conv._validate_schema()
+        self.graph = Graph()
+        self.graph.bind("ys", YS)
+        self._ids: Dict[int, BNode] = {}
+
+    def build(self) -> Graph:
+        for key, m in sorted(self.conv.resolver.modules.items()):
+            if m.keyword == "module":
+                self._walk(m, None)
+        return self.graph
+
+    def _node(self, stmt: Any) -> BNode:
+        if id(stmt) not in self._ids:
+            self._ids[id(stmt)] = BNode()
+        return self._ids[id(stmt)]
+
+    def _prov_path(self, stmt: Any) -> str:
+        """yang4owl.py's provenance path: prefix:name?keyword of each data node from the top (choice and case
+        left out), each qualified by the namespace the node belongs to (its i_module)."""
+        segs: List[str] = []
+        n = stmt
+        while n is not None and n.keyword not in ("module", "submodule"):
+            if n.keyword not in ("choice", "case"):
+                segs.append(self.conv._get_prov_segment(n))
+            n = self.conv._schema_up(n)
+        return "/".join(reversed(segs))
+
+    def _augment_module(self, stmt: Any) -> Optional[str]:
+        """The module of the innermost top-level augment that added the node (or an ancestor), if any."""
+        n = stmt
+        while n is not None and n.keyword not in ("module", "submodule"):
+            aug = getattr(n, "i_augment", None)
+            if aug is not None and aug.parent.keyword in ("module", "submodule"):
+                return extract_module_name(aug.top.arg)
+            n = self.conv._schema_up(n)
+        return None
+
+    def _walk(self, parent: Any, parent_node: Optional[BNode]) -> None:
+        for c in getattr(parent, "i_children", None) or []:
+            if c.keyword in SKIP or c.keyword not in DATA:
+                continue
+            n = self._node(c)
+            g = self.graph
+            g.add((n, RDF.type, YS.SchemaNode))
+            g.add((n, YS.keyword, Literal(c.keyword)))
+            g.add((n, YS.name, Literal(c.arg)))
+            if parent_node is not None:
+                g.add((n, YS.parent, parent_node))
+            if c.keyword not in ("choice", "case"):
+                g.add((n, YS.classPath, Literal(self.conv._class_path(c))))
+                g.add((n, YS.provPath, Literal(self._prov_path(c))))
+            cfg = getattr(c, "i_config", None)
+            if cfg is not None:
+                g.add((n, YS.config, Literal(bool(cfg), datatype=XSD.boolean)))
+            for kw, pred in (("description", YS.description), ("status", YS.status), ("ordered-by", YS.orderedBy)):
+                s = c.search_one(kw)
+                if s is not None and s.arg:
+                    g.add((n, pred, Literal(s.arg)))
+            for kw, pred in (("when", YS.when), ("if-feature", YS.ifFeature)):
+                for s in c.search(kw):
+                    g.add((n, pred, Literal(_norm(s.arg))))
+            mod = self._augment_module(c)
+            if mod is not None:
+                g.add((n, YS.augmentModule, Literal(mod)))
+            self._walk(c, n)
+
+
+def run_rules(schema: Graph, base_uri: str) -> Graph:
+    """Run every rules/*.rq CONSTRUCT over the schema graph (?base bound to the ontology namespace)."""
+    out = Graph()
+    base = Literal(base_uri.rstrip("/") + "/")
+    for rq in sorted(RULES.glob("*.rq")):
+        for t in schema.query(rq.read_text(encoding="utf-8"), initBindings={"base": base}):
+            out.add(t)
+    return out
+
+
+def build(yang_dir: str, main_module: str, base_uri: str, features: Optional[Dict[str, Set[str]]] = None):
+    """(rule output, schema graph) for a staged YANG directory."""
+    schema = SchemaGraphBuilder(yang_dir, main_module, features).build()
+    return run_rules(schema, base_uri), schema
+
+
+def build_from_root(yang_root: str, layer: Optional[int], only: Optional[List[str]], main_module: str,
+                    base_uri: str, features: Optional[Dict[str, Set[str]]] = None):
+    """Stage a layered root as yang4owl.py does, then build."""
+    with tempfile.TemporaryDirectory(prefix="yang4owl-rules-") as tmp:
+        stage_yang_root(Path(yang_root), layer, only, Path(tmp))
+        return build(tmp, only[0] if only else main_module, base_uri, features)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--yang-root", required=True)
+    ap.add_argument("--layer", default="all")
+    ap.add_argument("--only", nargs="+", action="extend", default=None)
+    ap.add_argument("--modules", default="ietf-ni-location.yang")
+    ap.add_argument("--features", action="append", default=None, metavar="MODULE:FEATURE[,FEATURE...]")
+    ap.add_argument("--base-uri", default="http://example.org/ontology")
+    ap.add_argument("--output", required=True)
+    ap.add_argument("--schema-graph", help="also write the schema graph here")
+    args = ap.parse_args()
+    logging.getLogger("yang4owl").setLevel(logging.WARNING)
+    features = None
+    if args.features:
+        features = {}
+        for spec in args.features:
+            mod, _, names = spec.partition(":")
+            features.setdefault(mod, set()).update(n for n in names.split(",") if n)
+    layer = None if str(args.layer).lower() == "all" else int(args.layer)
+    out, schema = build_from_root(args.yang_root, layer, args.only, args.modules, args.base_uri, features)
+    out.serialize(args.output, format="turtle")
+    if args.schema_graph:
+        schema.serialize(args.schema_graph, format="turtle")
+    print(f"{len(out)} triples from {len(list(RULES.glob('*.rq')))} rules ({len(schema)} schema triples)")
+
+
+if __name__ == "__main__":
+    main()

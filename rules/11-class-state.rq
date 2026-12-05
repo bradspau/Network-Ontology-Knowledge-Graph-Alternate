@@ -1,0 +1,10 @@
+# Config false, own or inherited (RFC 7950 7.21.1): the class is state data.
+PREFIX ys:  <urn:yang4owl:schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+CONSTRUCT { ?class ?isState true }
+WHERE {
+  ?n ys:keyword ?kw ; ys:classPath ?path ; ys:config false .
+  FILTER(?kw IN ("container", "list"))
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?class)
+  BIND(IRI(CONCAT(STR(?base), "isStateData")) AS ?isState)
+}

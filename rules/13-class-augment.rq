@@ -1,0 +1,13 @@
+# A class an augment adds (or one below it) is attributed to the augmenting module.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT {
+  ?class rdfs:isDefinedBy ?module ; prov:wasAttributedTo ?module .
+}
+WHERE {
+  ?n ys:keyword ?kw ; ys:classPath ?path ; ys:augmentModule ?mod .
+  FILTER(?kw IN ("container", "list"))
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?class)
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?module)
+}
