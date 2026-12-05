@@ -159,11 +159,11 @@ python -m pytest tests                                            # ~3 minutes
 After changing `yang4owl.py`, `yang/` or `data-sets/`: regenerate the outputs, update the counts above, and run the suite.
 ### Declarative rule layer (experimental)
 
-`yang4owl_rules.py` builds part of the same TBox from declarative rules instead of Python: pyang's validated schema tree (validated exactly as `yang4owl.py` validates it) is emitted as an RDF schema graph (`ys:` vocabulary: one node per schema node with its keyword, name, class path, provenance path, effective config, description, status, `when`, `if-feature`, `ordered-by` and augmenting module), and the SPARQL CONSTRUCT rules in `rules/*.rq` map it to OWL. It covers container and list classes so far (`COVERED` in the module: type, label, comments, provenance, state flag, `ex:ifFeature`, deprecation, `ex:orderedBy`, augment attribution); `tests/test_rules.py` checks that the rules give exactly those triples of `yang4owl.py`'s output for every committed conversion. The Python converter remains the one that produces `output/`.
+`yang4owl_rules.py` builds part of the same TBox from declarative rules instead of Python: pyang's validated schema tree (validated exactly as `yang4owl.py` validates it) is emitted as an RDF *YANG schema graph*, the YANG schema written as RDF facts (not RDFS; `ys:` vocabulary: one node per schema node with its keyword, name, class path, provenance path, effective config, description, status, `when`, `if-feature`, `ordered-by` and augmenting module), and the SPARQL CONSTRUCT rules in `rules/*.rq` map it to OWL. It covers container and list classes so far (`COVERED` in the module: type, label, comments, provenance, state flag, `ex:ifFeature`, deprecation, `ex:orderedBy`, augment attribution); `tests/test_rules.py` checks that the rules give exactly those triples of `yang4owl.py`'s output for every committed conversion. The Python converter remains the one that produces `output/`.
 
 ```bash
 python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \
-  --base-uri http://www.huawei.com/ontology --output rules-out.ttl --schema-graph schema.ttl
+  --base-uri http://www.huawei.com/ontology --output rules-out.ttl --yang-schema-graph yang-schema.ttl
 ```
 
 ---

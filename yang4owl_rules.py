@@ -1,19 +1,20 @@
-"""Declarative rule layer for yang4owl (noka-71p.3): YANG -> schema graph -> SPARQL CONSTRUCT rules -> OWL.
+"""Declarative rule layer for yang4owl (noka-71p.3): YANG -> YANG schema graph -> SPARQL CONSTRUCT rules -> OWL.
 
 yang4owl.py builds the OWL TBox and the SHACL shapes in Python. This module builds (part of) the same output
 from declarative rules instead:
 
   1. pyang validates the modules exactly as yang4owl.py does (same staging, features, deviations), and the
-     resolved schema tree (i_children) is emitted as an RDF *schema graph*: one node per schema node, with
-     the facts a mapping needs (keyword, name, class path, provenance path, effective config, description,
-     status, when, if-feature, ordered-by, the module of the augment that added it). Vocabulary: ys:.
+     resolved schema tree (i_children) is emitted as a *YANG schema graph*: the YANG schema written as RDF
+     facts (not RDFS), one node per schema node, with the facts a mapping needs (keyword, name, class path,
+     provenance path, effective config, description, status, when, if-feature, ordered-by, the module of
+     the augment that added it). Vocabulary: ys:.
   2. The SPARQL CONSTRUCT rules in rules/*.rq run over that graph (rdflib) and their results are merged.
 
 Coverage is by slice; the rules cover what COVERED lists, and tests/test_rules.py checks that their
 output is graph-isomorphic to the same triples of yang4owl.py's output for every committed conversion.
 
     python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \\
-        --base-uri http://www.huawei.com/ontology --output rules-out.ttl [--schema-graph schema.ttl]
+        --base-uri http://www.huawei.com/ontology --output rules-out.ttl [--yang-schema-graph yang-schema.ttl]
 """
 import argparse
 import logging
@@ -45,8 +46,8 @@ def _norm(s: str) -> str:
     return " ".join(s.split())
 
 
-class SchemaGraphBuilder:
-    """pyang's validated tree (as yang4owl.py validates it) as an RDF schema graph."""
+class YangSchemaGraphBuilder:
+    """pyang's validated tree (as yang4owl.py validates it) as an RDF YANG schema graph."""
 
     def __init__(self, yang_dir: str, main_module: str, features: Optional[Dict[str, Set[str]]] = None):
         self.conv = YANGToOWL(yang_dir, "urn:unused", features=features)
@@ -120,7 +121,7 @@ class SchemaGraphBuilder:
 
 
 def run_rules(schema: Graph, base_uri: str) -> Graph:
-    """Run every rules/*.rq CONSTRUCT over the schema graph (?base bound to the ontology namespace)."""
+    """Run every rules/*.rq CONSTRUCT over the YANG schema graph (?base bound to the ontology namespace)."""
     out = Graph()
     base = Literal(base_uri.rstrip("/") + "/")
     for rq in sorted(RULES.glob("*.rq")):
@@ -130,8 +131,8 @@ def run_rules(schema: Graph, base_uri: str) -> Graph:
 
 
 def build(yang_dir: str, main_module: str, base_uri: str, features: Optional[Dict[str, Set[str]]] = None):
-    """(rule output, schema graph) for a staged YANG directory."""
-    schema = SchemaGraphBuilder(yang_dir, main_module, features).build()
+    """(rule output, YANG schema graph) for a staged YANG directory."""
+    schema = YangSchemaGraphBuilder(yang_dir, main_module, features).build()
     return run_rules(schema, base_uri), schema
 
 
@@ -152,7 +153,7 @@ def main() -> None:
     ap.add_argument("--features", action="append", default=None, metavar="MODULE:FEATURE[,FEATURE...]")
     ap.add_argument("--base-uri", default="http://example.org/ontology")
     ap.add_argument("--output", required=True)
-    ap.add_argument("--schema-graph", help="also write the schema graph here")
+    ap.add_argument("--yang-schema-graph", help="also write the YANG schema graph here")
     args = ap.parse_args()
     logging.getLogger("yang4owl").setLevel(logging.WARNING)
     features = None
@@ -164,9 +165,9 @@ def main() -> None:
     layer = None if str(args.layer).lower() == "all" else int(args.layer)
     out, schema = build_from_root(args.yang_root, layer, args.only, args.modules, args.base_uri, features)
     out.serialize(args.output, format="turtle")
-    if args.schema_graph:
-        schema.serialize(args.schema_graph, format="turtle")
-    print(f"{len(out)} triples from {len(list(RULES.glob('*.rq')))} rules ({len(schema)} schema triples)")
+    if args.yang_schema_graph:
+        schema.serialize(args.yang_schema_graph, format="turtle")
+    print(f"{len(out)} triples from {len(list(RULES.glob('*.rq')))} rules ({len(schema)} YANG schema graph triples)")
 
 
 if __name__ == "__main__":
