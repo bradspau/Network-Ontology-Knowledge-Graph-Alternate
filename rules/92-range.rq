@@ -1,0 +1,25 @@
+# Phase 2. Ranges: one is kept; several classes get a generated superclass shared-range/<prop>; several
+# datatypes widen to rdfs:Literal (SHACL keeps the per-path datatypes); a mix of both is left as it is.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?p rdfs:range ?range .
+  ?r rdfs:subClassOf ?sup .
+  ?sup a owl:Class ; rdfs:label ?label ; rdfs:comment ?comment .
+}
+WHERE {
+  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) (SUM(?isDt) AS ?dts)
+    WHERE {
+      ?p ys:rawRange ?x .
+      BIND(IF(STRSTARTS(STR(?x), "http://www.w3.org/2001/XMLSchema#") || ?x = rdfs:Literal
+              || EXISTS { ?x a rdfs:Datatype }, 1, 0) AS ?isDt)
+    } GROUP BY ?p }
+  ?p ys:rawRange ?r .
+  BIND(STRAFTER(STR(?p), STR(?base)) AS ?local)
+  BIND(IF(?n = 1 || (?dts > 0 && ?dts < ?n), ?r,
+          IF(?dts = ?n, rdfs:Literal, IRI(CONCAT(STR(?base), "shared-range/", ?local)))) AS ?range)
+  BIND(IF(?n > 1 && ?dts = 0, ?range, ?none) AS ?sup)
+  BIND(CONCAT(?local, " range") AS ?label)
+  BIND(CONCAT("Generated superclass of the ", STR(?n), " classes that ", ?local, " can point to; its single rdfs:range.") AS ?comment)
+}

@@ -731,9 +731,13 @@ In such a case, a relative path should be used instead.)""",
         """Reference to the underlay node (the underlay node must
 be in a different topology).""" ;
     rdfs:domain sharedDomain:tp-ref ;
-    rdfs:isDefinedBy modu:ietf-network-topology ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-simap-features,
+        modu:ietf-simap-topology ;
     rdfs:range nw-node:termination-point ;
-    prov:wasAttributedTo modu:ietf-network-topology ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-simap-features,
+        modu:ietf-simap-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nt:link?list/st:tp?list/st:tp-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:tp-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/st:tp-ref?leaf" .
@@ -1153,6 +1157,23 @@ link models a point-to-point link, not a multipoint link.""" ;
     prov:wasAttributedTo modu:ietf-network-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nt:link?list" .
 
+netNetworks:network a owl:Class ;
+    rdfs:label "network" ;
+    rdfs:comment """Describes a network.
+A network typically contains an inventory of nodes,
+topological information (augmented through the
+network-topology data model), and layering information.""" ;
+    rdfs:subClassOf ietfSiFe:simap-common,
+        ietfSiTo:simap-common,
+        sharedDomain:description,
+        sharedDomain:extension,
+        sharedDomain:label,
+        sharedDomain:live-network-ref,
+        sharedDomain:name,
+        sharedDomain:timestamp,
+        sharedRange:network-ref ;
+    prov:wasDerivedFrom "nw:networks?container/nw:network?list" .
+
 modu:ietf-simap-features a owl:Ontology ;
     rdfs:label "ietf-simap-features" ;
     ex:importsModule modu:ietf-inet-types,
@@ -1182,23 +1203,6 @@ for full legal notices.
 
 """ ;
     owl:versionInfo "2025-10-27" .
-
-netNetworks:network a owl:Class ;
-    rdfs:label "network" ;
-    rdfs:comment """Describes a network.
-A network typically contains an inventory of nodes,
-topological information (augmented through the
-network-topology data model), and layering information.""" ;
-    rdfs:subClassOf ietfSiFe:simap-common,
-        ietfSiTo:simap-common,
-        sharedDomain:description,
-        sharedDomain:extension,
-        sharedDomain:label,
-        sharedDomain:live-network-ref,
-        sharedDomain:name,
-        sharedDomain:timestamp,
-        sharedRange:network-ref ;
-    prov:wasDerivedFrom "nw:networks?container/nw:network?list" .
 
 modu:ietf-simap-topology a owl:Ontology ;
     rdfs:label "ietf-simap-topology" ;

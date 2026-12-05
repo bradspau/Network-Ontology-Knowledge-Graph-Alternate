@@ -533,9 +533,11 @@ In such a case, a relative path should be used instead.)""",
         """Reference to the underlay node (the underlay node must
 be in a different topology).""" ;
     rdfs:domain sharedDomain:tp-ref ;
-    rdfs:isDefinedBy modu:ietf-network-topology ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-simap-features ;
     rdfs:range nw-node:termination-point ;
-    prov:wasAttributedTo modu:ietf-network-topology ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-simap-features ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:tp-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/st:linked-termination-point?list/st:tp-ref?leaf" .
 

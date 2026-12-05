@@ -1,0 +1,10 @@
+# A class that receives the nodes of a uses specialises the grouping's class (7.13).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT { ?class rdfs:subClassOf ?grouping }
+WHERE {
+  ?n ys:classPath ?path ; ys:usesGrouping ?g .
+  ?g ys:module ?mod ; ys:name ?name .
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?class)
+  BIND(IRI(CONCAT(STR(?base), "grouping/", ?mod, "/", ?name)) AS ?grouping)
+}

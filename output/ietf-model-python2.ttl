@@ -256,9 +256,11 @@ ex:auto-nego a owl:DatatypeProperty ;
     rdfs:comment """Set to true if auto-negotiation is supported.
 Set to false if auto-negotiation is not supported.""" ;
     rdfs:domain sharedDomain:auto-nego ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:boolean ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:auto-nego?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:auto-nego?leaf" .
 
@@ -271,9 +273,11 @@ Instance Identifier (MSTI-ID), and the base bridge
 identifier.  There may be multiple for each
 spanning tree instance.""" ;
     rdfs:domain sharedDomain:bridge-id ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:bridge-id?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:bridge-id?leaf-list" .
 
@@ -371,9 +375,11 @@ ex:component-ref a owl:ObjectProperty ;
 e.g. port component.""",
         """The reference to the chassis component within
 the network element and contained by the rack.""" ;
-    rdfs:isDefinedBy modu:ietf-ni-location ;
+    rdfs:isDefinedBy modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     rdfs:range nwiComps:component ;
-    prov:wasAttributedTo modu:ietf-ni-location ;
+    prov:wasAttributedTo modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:contained-chassis?list/nil:component-ref?leaf",
         "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:a-end?container/nwi-passive:component-ref?leaf",
         "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:child-cable?list/nwi-passive:a-end?container/nwi-passive:component-ref?leaf",
@@ -436,9 +442,11 @@ ex:delay a owl:DatatypeProperty ;
     rdfs:comment """Unidirectional link delay in
 microseconds.""" ;
     rdfs:domain sharedDomain:delay ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:delay?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:delay?leaf" .
 
@@ -491,9 +499,11 @@ ex:dest-node a owl:ObjectProperty ;
     rdfs:comment """Destination node identifier.  Must be in the same
 network.""" ;
     rdfs:domain sharedDomain:dest-node ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:dest-node ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:destination?container/nt-s:dest-node?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:destination?container/nt:dest-node?leaf" .
 
@@ -504,9 +514,11 @@ ex:dest-tp a owl:ObjectProperty ;
     rdfs:comment """This termination point is located within the
 destination node and terminates the link.""" ;
     rdfs:domain sharedDomain:dest-tp ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:dest-tp ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:destination?container/nt-s:dest-tp?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:destination?container/nt:dest-tp?leaf" .
 
@@ -562,9 +574,11 @@ ex:duplex a owl:ObjectProperty ;
     rdfs:label "duplex" ;
     rdfs:comment "Exposes the duplex mode, full-duplex or half-duplex." ;
     rdfs:domain sharedDomain:duplex ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range l2tTypes:duplex-mode ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:duplex?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:duplex?leaf" .
 
@@ -589,9 +603,11 @@ ex:encapsulation-type a owl:ObjectProperty ;
     rdfs:comment """Encapsulation type of this
       termination point.""" ;
     rdfs:domain sharedDomain:encapsulation-type ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range l2tId:eth-encapsulation-type ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:encapsulation-type?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:encapsulation-type?leaf" .
 
@@ -783,9 +799,11 @@ link flag attributes.""",
 node flag attributes.""",
         "Topology flags." ;
     rdfs:domain sharedDomain:flags ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range l2tId:flag-identity ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/l2t-s:l2-topology-attributes?container/l2t-s:flags?leaf-list",
         "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:flags?leaf-list",
         "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:flags?leaf-list",
@@ -1015,9 +1033,11 @@ ex:has_interface a owl:ObjectProperty ;
 ex:has_link a owl:ObjectProperty ;
     rdfs:label "has link" ;
     rdfs:domain sharedDomain:has_link ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:has_link ;
-    prov:wasAttributedTo modu:ietf-network-topology-state .
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state .
 
 ex:has_location a owl:ObjectProperty ;
     rdfs:label "has location" ;
@@ -1080,9 +1100,11 @@ ex:has_software-rev a owl:ObjectProperty ;
 ex:has_supporting-link a owl:ObjectProperty ;
     rdfs:label "has supporting-link" ;
     rdfs:domain sharedDomain:has_supporting-link ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:has_supporting-link ;
-    prov:wasAttributedTo modu:ietf-network-topology-state .
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state .
 
 ex:has_supporting-network a owl:ObjectProperty ;
     rdfs:label "has supporting-network" ;
@@ -1097,16 +1119,20 @@ ex:has_supporting-node a owl:ObjectProperty ;
 ex:has_supporting-termination-point a owl:ObjectProperty ;
     rdfs:label "has supporting-termination-point" ;
     rdfs:domain sharedDomain:has_supporting-termination-point ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:has_supporting-termination-point ;
-    prov:wasAttributedTo modu:ietf-network-topology-state .
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state .
 
 ex:has_termination-point a owl:ObjectProperty ;
     rdfs:label "has termination-point" ;
     rdfs:domain sharedDomain:has_termination-point ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:has_termination-point ;
-    prov:wasAttributedTo modu:ietf-network-topology-state .
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state .
 
 ex:height a owl:DatatypeProperty ;
     rdfs:label "height" ;
@@ -1162,9 +1188,11 @@ within a location, e.g. equipment room.""",
         "Cable identifier.",
         "Port identifier." ;
     rdfs:domain sharedDomain:id ;
-    rdfs:isDefinedBy modu:ietf-ni-location ;
+    rdfs:isDefinedBy modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-ni-location ;
+    prov:wasAttributedTo modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:location?list/nil:id?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:id?leaf",
         "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:child-cable?list/nwi-passive:id?leaf",
@@ -4922,9 +4950,11 @@ ex:inner-tag a owl:DatatypeProperty ;
     rdfs:comment """The inner VLAN tag.  It may include a list of VLAN
 Ids or nonoverlapping VLAN ranges.""" ;
     rdfs:domain sharedDomain:inner-tag ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:inner-tag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tag?leaf" .
 
@@ -4932,9 +4962,11 @@ ex:inner-tpid a owl:ObjectProperty ;
     rdfs:label "inner-tpid" ;
     rdfs:comment "Identifies a specific 802.1Q tag type of inner VLAN tag." ;
     rdfs:domain sharedDomain:inner-tpid ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range ieeeDoTy2:dot1q-vlan-type ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:inner-tpid?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:inner-tpid?leaf" .
 
@@ -4951,9 +4983,11 @@ as this data type is used to reference an interface
 in a datastore of a single node in the network, not
 to uniquely reference interfaces across a network.""" ;
     rdfs:domain sharedDomain:interface-name ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:interface-name?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:interface-name?leaf" .
 
@@ -5007,9 +5041,11 @@ ex:lag a owl:DatatypeProperty ;
     rdfs:comment """Defines whether lag is supported or not.
 When it is set to true, the lag is supported.""" ;
     rdfs:domain sharedDomain:lag ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:boolean ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:lag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:lag?leaf" .
 
@@ -5058,9 +5094,11 @@ ex:link-id a owl:DatatypeProperty ;
     rdfs:comment """The identifier of a link in the topology.
 A link is specific to a topology to which it belongs.""" ;
     rdfs:domain sharedDomain:link-id ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range xsd:anyURI ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:link-id?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:link-id?leaf" .
 
@@ -5073,9 +5111,11 @@ of this link's underlay.  Reference loops in which
 a link identifies itself as its underlay, either
 directly or transitively, are not allowed.""" ;
     rdfs:domain sharedDomain:link-ref ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range nws-net:link ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:supporting-link?list/nt-s:link-ref?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:supporting-link?list/nt:link-ref?leaf" .
 
@@ -5121,9 +5161,11 @@ ex:location-ref a owl:ObjectProperty ;
     rdfs:comment "Name of location where this rack is located.",
         "Referenced location for the passive device." ;
     rdfs:domain sharedDomain:location-ref ;
-    rdfs:isDefinedBy modu:ietf-ni-location ;
+    rdfs:isDefinedBy modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     rdfs:range nwiLocs:location ;
-    prov:wasAttributedTo modu:ietf-ni-location ;
+    prov:wasAttributedTo modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:rack-location?container/nil:location-ref?leaf",
         "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:location-ref?leaf" .
 
@@ -5161,9 +5203,11 @@ ex:mac-address a owl:DatatypeProperty ;
     rdfs:label "mac-address" ;
     rdfs:comment "Interface MAC address for logical link control." ;
     rdfs:domain sharedDomain:mac-address ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:mac-address?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:mac-address?leaf" .
 
@@ -5171,8 +5215,10 @@ ex:management-address a owl:DatatypeProperty ;
     rdfs:label "management-address" ;
     rdfs:comment "IP address used for management purpose." ;
     rdfs:domain sharedDomain:management-address ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-address?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-address?leaf-list" .
 
@@ -5182,9 +5228,11 @@ ex:management-mac a owl:DatatypeProperty ;
 It can be the Bridge Base VLAN ID (VID), interface
 MAC address, or other. """ ;
     rdfs:domain sharedDomain:management-mac ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-mac?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-mac?leaf" .
 
@@ -5194,9 +5242,11 @@ ex:management-vlan a owl:DatatypeProperty ;
 The actual VLAN ID type and value would be a member of
 this VLAN.""" ;
     rdfs:domain sharedDomain:management-vlan ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/l2t-s:l2-node-attributes?container/l2t-s:management-vlan?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/l2t:l2-node-attributes?container/l2t:management-vlan?leaf" .
 
@@ -5228,9 +5278,11 @@ ex:member-link-tp a owl:ObjectProperty ;
     rdfs:comment """List of member link termination points associated with
 specific L2 termination point.""" ;
     rdfs:domain sharedDomain:member-link-tp ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range nw-s-node:termination-point ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:member-link-tp?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:member-link-tp?leaf-list" .
 
@@ -5419,9 +5471,13 @@ port to be referenced.""",
         """The reference to the network element containing
 the chassis component.""" ;
     rdfs:domain sharedDomain:ne-ref ;
-    rdfs:isDefinedBy modu:ietf-network-inventory-topology ;
+    rdfs:isDefinedBy modu:ietf-network-inventory-topology,
+        modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     rdfs:range nwiNEs:network-element ;
-    prov:wasAttributedTo modu:ietf-network-inventory-topology ;
+    prov:wasAttributedTo modu:ietf-network-inventory-topology,
+        modu:ietf-ni-location,
+        modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nwit:inventory-mapping-attributes?container/nwit:ne-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nwit:inventory-mapping-attributes?container/nwit:ne-ref?leaf",
         "nwi:network-inventory?container/nil:locations?container/nil:racks?container/nil:rack?list/nil:contained-chassis?list/nil:ne-ref?leaf",
@@ -5751,9 +5807,11 @@ ex:outer-tag a owl:DatatypeProperty ;
     rdfs:comment """The outermost VLAN tag.  It may include a list of VLAN
 Ids or nonoverlapping VLAN ranges.""" ;
     rdfs:domain sharedDomain:outer-tag ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:string ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:outer-tag?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tag?leaf" .
 
@@ -5762,9 +5820,11 @@ ex:outer-tpid a owl:ObjectProperty ;
     rdfs:comment """Identifies a specific 802.1Q tag type of outermost VLAN
 tag.""" ;
     rdfs:domain sharedDomain:outer-tpid ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range ieeeDoTy2:dot1q-vlan-type ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:outer-tpid?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:outer-tpid?leaf" .
 
@@ -5868,9 +5928,11 @@ ex:port-number a owl:DatatypeProperty ;
     rdfs:comment """ List of port numbers of the bridge ports for which each
  entry contains bridge management information.""" ;
     rdfs:domain sharedDomain:port-number ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:port-number?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:port-number?leaf-list" .
 
@@ -5950,9 +6012,11 @@ ex:rate a owl:DatatypeProperty ;
 associated with the specific link.  The link
 contains a source and a destination.""" ;
     rdfs:domain sharedDomain:rate ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedLong ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/l2t-s:l2-link-attributes?container/l2t-s:rate?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/l2t:l2-link-attributes?container/l2t:rate?leaf" .
 
@@ -6049,9 +6113,11 @@ ex:source-node a owl:ObjectProperty ;
         "../../../nw:node/nw:node-id" ;
     rdfs:comment "Source node identifier.  Must be in the same topology." ;
     rdfs:domain sharedDomain:source-node ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:source-node ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:source?container/nt-s:source-node?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:source?container/nt:source-node?leaf" .
 
@@ -6062,9 +6128,11 @@ ex:source-tp a owl:ObjectProperty ;
     rdfs:comment """This termination point is located within the source node
 and terminates the link.""" ;
     rdfs:domain sharedDomain:source-tp ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range sharedRange:source-tp ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:source?container/nt-s:source-tp?leaf",
         "nw:networks?container/nw:network?list/nt:link?list/nt:source?container/nt:source-tp?leaf" .
 
@@ -6148,9 +6216,11 @@ ex:tp-id a owl:DatatypeProperty ;
     rdfs:label "tp-id" ;
     rdfs:comment "Termination point identifier." ;
     rdfs:domain sharedDomain:tp-id ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range xsd:anyURI ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/nt-s:tp-id?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:tp-id?leaf" .
 
@@ -6161,9 +6231,11 @@ ex:tp-ref a owl:ObjectProperty ;
     rdfs:comment """Reference to the underlay node (the underlay node must
 be in a different topology).""" ;
     rdfs:domain sharedDomain:tp-ref ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:isDefinedBy modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     rdfs:range nw-s-node:termination-point ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasAttributedTo modu:ietf-network-topology,
+        modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/nt-s:supporting-termination-point?list/nt-s:tp-ref?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/nt:supporting-termination-point?list/nt:tp-ref?leaf" .
 
@@ -6712,9 +6784,11 @@ value of the ifEntry that represents the interface in
 implementations where the Interfaces Group MIB
 (RFC 2863) is supported.""" ;
     rdfs:domain sharedDomain:unnumbered-id ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:unnumbered-id?leaf-list",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:unnumbered-id?leaf-list" .
 
@@ -6897,9 +6971,11 @@ ex:vni-id a owl:DatatypeProperty ;
     rdfs:label "vni-id" ;
     rdfs:comment "VXLAN Network Identifier (VNI)." ;
     rdfs:domain sharedDomain:vni-id ;
-    rdfs:isDefinedBy modu:ietf-l2-topology-state ;
+    rdfs:isDefinedBy modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     rdfs:range xsd:unsignedInt ;
-    prov:wasAttributedTo modu:ietf-l2-topology-state ;
+    prov:wasAttributedTo modu:ietf-l2-topology,
+        modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:vxlan?container/l2t-s:vni-id?leaf",
         "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list/l2t:l2-termination-point-attributes?container/l2t:vxlan?container/l2t:vni-id?leaf" .
 
@@ -9147,62 +9223,8 @@ encapsulation types are derived.""" ;
     rdfs:subClassOf ianaIfId:iana-interface-type ;
     prov:wasDerivedFrom "l2t:eth-encapsulation-type?identity" .
 
-modu:ietf-network-topology a owl:Ontology ;
-    rdfs:label "ietf-network-topology" ;
-    ex:importsModule modu:ietf-inet-types,
-        modu:ietf-network ;
-    ex:yangNamespace "urn:ietf:params:xml:ns:yang:ietf-network-topology" ;
-    ex:yangPrefix "nt" ;
-    ex:yangVersion "1.1" ;
-    rdfs:comment """This module defines a common base model for a network topology,
-augmenting the base network data model with links to connect
-nodes, as well as termination points to terminate links
-on nodes.
-
-Copyright (c) 2018 IETF Trust and the persons identified as
-authors of the code.  All rights reserved.
-
-Redistribution and use in source and binary forms, with or
-without modification, is permitted pursuant to, and subject
-to the license terms contained in, the Simplified BSD License
-set forth in Section 4.c of the IETF Trust's Legal Provisions
-Relating to IETF Documents
-(https://trustee.ietf.org/license-info).
-
-This version of this YANG module is part of RFC 8345;
-see the RFC itself for full legal notices.""" ;
-    owl:versionInfo "2018-02-26" .
-
 hwTypes:sensor-value-scale a owl:Class ;
     rdfs:label "sensor-value-scale" .
-
-modu:ietf-l2-topology a owl:Ontology ;
-    rdfs:label "ietf-l2-topology" ;
-    ex:importsModule modu:iana-if-type,
-        modu:ieee802-dot1q-types,
-        modu:ietf-inet-types,
-        modu:ietf-network,
-        modu:ietf-network-topology,
-        modu:ietf-yang-types ;
-    ex:yangNamespace "urn:ietf:params:xml:ns:yang:ietf-l2-topology" ;
-    ex:yangPrefix "l2t" ;
-    ex:yangVersion "1.1" ;
-    rdfs:comment """This module defines a basic model for the Layer 2 topology
-of a network.
-
-Copyright (c) 2020 IETF Trust and the persons identified as
-authors of the code.  All rights reserved.
-
-Redistribution and use in source and binary forms, with or
-without modification, is permitted pursuant to, and subject
-to the license terms contained in, the Simplified BSD License
-set forth in Section 4.c of the IETF Trust's Legal Provisions
-Relating to IETF Documents
-(http://trustee.ietf.org/license-info).
-
-This version of this YANG module is part of RFC 8944; see
-the RFC itself for full legal notices.""" ;
-    owl:versionInfo "2020-11-15" .
 
 sharedDomain:name a owl:Class ;
     rdfs:label "name domain" ;
@@ -9291,6 +9313,32 @@ This version of this YANG module is part of RFC 8345;
 see the RFC itself for full legal notices.""" ;
     owl:versionInfo "2018-02-26" .
 
+modu:ietf-network-topology a owl:Ontology ;
+    rdfs:label "ietf-network-topology" ;
+    ex:importsModule modu:ietf-inet-types,
+        modu:ietf-network ;
+    ex:yangNamespace "urn:ietf:params:xml:ns:yang:ietf-network-topology" ;
+    ex:yangPrefix "nt" ;
+    ex:yangVersion "1.1" ;
+    rdfs:comment """This module defines a common base model for a network topology,
+augmenting the base network data model with links to connect
+nodes, as well as termination points to terminate links
+on nodes.
+
+Copyright (c) 2018 IETF Trust and the persons identified as
+authors of the code.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or
+without modification, is permitted pursuant to, and subject
+to the license terms contained in, the Simplified BSD License
+set forth in Section 4.c of the IETF Trust's Legal Provisions
+Relating to IETF Documents
+(https://trustee.ietf.org/license-info).
+
+This version of this YANG module is part of RFC 8345;
+see the RFC itself for full legal notices.""" ;
+    owl:versionInfo "2018-02-26" .
+
 modu:ietf-nwi-passive-inventory a owl:Ontology ;
     rdfs:label "ietf-nwi-passive-inventory" ;
     ex:importsModule modu:ietf-network-inventory,
@@ -9334,6 +9382,34 @@ This model mirrors 'ietf-l2-topology' but contains only
 read-only state data.  The model is not needed when the
 underlying implementation infrastructure supports the
 Network Management Datastore Architecture (NMDA).
+
+Copyright (c) 2020 IETF Trust and the persons identified as
+authors of the code.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or
+without modification, is permitted pursuant to, and subject
+to the license terms contained in, the Simplified BSD License
+set forth in Section 4.c of the IETF Trust's Legal Provisions
+Relating to IETF Documents
+(http://trustee.ietf.org/license-info).
+
+This version of this YANG module is part of RFC 8944; see
+the RFC itself for full legal notices.""" ;
+    owl:versionInfo "2020-11-15" .
+
+modu:ietf-l2-topology a owl:Ontology ;
+    rdfs:label "ietf-l2-topology" ;
+    ex:importsModule modu:iana-if-type,
+        modu:ieee802-dot1q-types,
+        modu:ietf-inet-types,
+        modu:ietf-network,
+        modu:ietf-network-topology,
+        modu:ietf-yang-types ;
+    ex:yangNamespace "urn:ietf:params:xml:ns:yang:ietf-l2-topology" ;
+    ex:yangPrefix "l2t" ;
+    ex:yangVersion "1.1" ;
+    rdfs:comment """This module defines a basic model for the Layer 2 topology
+of a network.
 
 Copyright (c) 2020 IETF Trust and the persons identified as
 authors of the code.  All rights reserved.

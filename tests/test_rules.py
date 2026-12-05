@@ -1,42 +1,23 @@
-"""The declarative rule layer (yang4owl_rules.py, rules/*.rq) reproduces the slice of yang4owl.py's TBox it
-covers: for every committed conversion and the RFC 7950 fixtures, the rule output equals the triples of
-the covered predicates on the covered subjects in the Python-built TBox."""
-import re
+"""The declarative rule layer (yang4owl_rules.py, rules/*.rq) reproduces the part of yang4owl.py's TBox it
+covers: for every committed conversion and the RFC 7950 fixtures, the rule output equals the triples
+yang4owl_rules.COVERAGE selects from the Python-built TBox."""
 import sys
 
 import pytest
 import rdflib
-from rdflib.namespace import OWL, RDF
 
 from conftest import OUTPUTS, run_converter
-from helpers import BASE_URI, EX, PROV, REPO
+from helpers import BASE_URI, EX, REPO
 
 sys.path.insert(0, str(REPO))
-from yang4owl_rules import COVERED, build_from_root  # noqa: E402
-
-NS = {"rdf": RDF, "rdfs": rdflib.RDFS, "owl": OWL, "prov": PROV, "ex": EX}
-
-
-def _term(qname):
-    pfx, local = qname.split(":", 1)
-    return NS[pfx][local]
+from yang4owl_rules import COVERAGE, build_from_root  # noqa: E402
 
 
 def python_slice(tbox: rdflib.Graph) -> rdflib.Graph:
-    """The covered triples of a Python-built TBox: subjects derived from a covered keyword (by their
-    provenance), covered predicates (rdf:type only with the object named)."""
+    """The triples of a Python-built TBox the rules cover (yang4owl_rules.COVERAGE)."""
     out = rdflib.Graph()
-    for keywords, preds in COVERED.values():
-        subjects = {s for s, o in tbox.subject_objects(PROV.wasDerivedFrom)
-                    if re.search(r"\?(%s)$" % "|".join(keywords), str(o))}
-        for spec in preds:
-            parts = spec.split()
-            p = _term(parts[0])
-            want = _term(parts[1]) if len(parts) > 1 else None
-            for s in subjects:
-                for o in tbox.objects(s, p):
-                    if want is None or o == want:
-                        out.add((s, p, o))
+    for row in tbox.query(COVERAGE, initBindings={"base": rdflib.Literal(str(EX))}):
+        out.add((row.s, row.p, row.o))
     return out
 
 

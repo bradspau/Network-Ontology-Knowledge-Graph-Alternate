@@ -1267,6 +1267,7 @@ class YANGToOWL:
         self.prov_paths: Dict[str, str] = {}
         self.pending_leafrefs: List[List[Any]] = []
         self.deferred_augments: List[Tuple[str, Any]] = []
+        self._augment_created: Set[URIRef] = set()   # subjects an augment created (see _process_augment)
         self._used_auto_prefixes: Set[str] = set()
 
     def _get_target_module_from_prefix(self, stmt: Any, prefix: str) -> str:
@@ -2899,18 +2900,25 @@ SELECT $this WHERE {{
             self.class_paths[target_path] = target_uri
         target_uri = self.class_paths[target_path]
 
-        # Snapshot subjects before processing so we can stamp new ones with provenance
+        # Snapshot before processing so we can stamp what the augment adds with provenance
         before_subjects = set(self.graph.subjects())
+        before_domains = set(self.graph.subject_objects(RDFS.domain))
         self._augment_into(stmt, target_path, target_uri, choice_target)
 
-        # Stamp newly-created subjects with augmenting-module provenance
+        # Stamp with the augmenting module: the subjects it created, and the shared properties another augment
+        # created that it uses too (a new rdfs:domain), so that a property defined only by augments is
+        # attributed to each of their modules, whatever order they run in (e.g. ex:has_link, which both
+        # ietf-network-topology and ietf-network-topology-state augments define).
         aug_module_uri = self.ex[f"module/{self.current_module_name}"]
         self.graph.add((aug_module_uri, RDF.type, OWL.Ontology))
         self.graph.add((aug_module_uri, RDFS.label, Literal(self.current_module_name)))
-        for new_uri in set(self.graph.subjects()) - before_subjects:
-            if isinstance(new_uri, URIRef):
-                self.graph.add((new_uri, RDFS.isDefinedBy, aug_module_uri))
-                self.graph.add((new_uri, PROV.wasAttributedTo, aug_module_uri))
+        created = {s for s in set(self.graph.subjects()) - before_subjects if isinstance(s, URIRef)}
+        reused = {p for p, _ in set(self.graph.subject_objects(RDFS.domain)) - before_domains
+                  if p in self._augment_created}
+        self._augment_created |= created
+        for uri in created | reused:
+            self.graph.add((uri, RDFS.isDefinedBy, aug_module_uri))
+            self.graph.add((uri, PROV.wasAttributedTo, aug_module_uri))
 
     def _augment_into(self, stmt: Any, target_path: str, target_uri: URIRef,
                       choice_target: Optional[Tuple[Tuple[str, str], Optional[str]]] = None) -> None:

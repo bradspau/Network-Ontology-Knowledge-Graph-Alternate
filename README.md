@@ -126,12 +126,12 @@ Committed in `output/`; every `.ttl`/`.shacl` pair is reproduced exactly by the 
 
 | Output | Source | Triples (TBox / SHACL) |
 |---|---|---|
-| `ietf-model-python2.*` | all layers + `common/` | 6,910 / 3,474 |
+| `ietf-model-python2.*` | all layers + `common/` | 6,986 / 3,474 |
 | `ietf-network-topology@2018-02-26-python2.*` | RFC 8345 network-topology + imports | 449 / 387 |
-| `ietf-simap-topology-04-python2.*` | SIMAP core topology (draft -04) + imports | 692 / 535 |
-| `ietf-simap-features-01-python2.*` | SIMAP features (draft -01) + imports | 645 / 614 |
-| `ietf-simap-python2.*` | SIMAP topology + features in one ontology + imports | 879 / 762 |
-| `simap-ontology-python.ttl` | same as the SIMAP topology TBox | 692 |
+| `ietf-simap-topology-04-python2.*` | SIMAP core topology (draft -04) + imports | 694 / 535 |
+| `ietf-simap-features-01-python2.*` | SIMAP features (draft -01) + imports | 647 / 614 |
+| `ietf-simap-python2.*` | SIMAP topology + features in one ontology + imports | 883 / 762 |
+| `simap-ontology-python.ttl` | same as the SIMAP topology TBox | 694 |
 
 The combined TBox has no references to undefined classes, identities or groupings in the ontology namespace.
 
@@ -159,7 +159,7 @@ python -m pytest tests                                            # ~3 minutes
 After changing `yang4owl.py`, `yang/` or `data-sets/`: regenerate the outputs, update the counts above, and run the suite.
 ### Declarative rule layer (experimental)
 
-`yang4owl_rules.py` builds part of the same TBox from declarative rules instead of Python: pyang's validated schema tree (validated exactly as `yang4owl.py` validates it) is emitted as an RDF *YANG schema graph*, the YANG schema written as RDF facts (not RDFS; `ys:` vocabulary: one node per schema node with its keyword, name, class path, provenance path, effective config, description, status, `when`, `if-feature`, `ordered-by` and augmenting module), and the SPARQL CONSTRUCT rules in `rules/*.rq` map it to OWL. It covers container and list classes so far (`COVERED` in the module: type, label, comments, provenance, state flag, `ex:ifFeature`, deprecation, `ex:orderedBy`, augment attribution); `tests/test_rules.py` checks that the rules give exactly those triples of `yang4owl.py`'s output for every committed conversion. The Python converter remains the one that produces `output/`.
+`yang4owl_rules.py` builds part of the same TBox from declarative rules instead of Python: pyang's validated schema tree (validated exactly as `yang4owl.py` validates it) is emitted as an RDF *YANG schema graph*, the YANG schema written as RDF facts (not RDFS; `ys:` vocabulary: one node per schema node with its keyword, name, parent and nearest container / list, class path, provenance path, effective config, description, status, `when`, `if-feature`, `ordered-by`, augmenting module and the groupings whose nodes it receives, plus one node per grouping), and the SPARQL CONSTRUCT rules in `rules/*.rq` map it to OWL. Rules `1x`–`8x` run over the schema graph; rules `9x` run afterwards over the schema graph and their output and finish what needs all of it (one `rdfs:domain` / `rdfs:range` per shared property, or a generated `shared-domain/` / `shared-range/` superclass). Covered so far: container and list classes (type, label, comments, provenance, state flag, `ex:ifFeature`, deprecation, `ex:orderedBy`, augment attribution), grouping classes and the `rdfs:subClassOf` links to them, the containment properties `<parent>/has<Child>`, and the list properties `ex:has_<list>` with their shared domains and ranges. `COVERAGE` in the module is a SPARQL query that selects those triples from a `yang4owl.py` TBox; `tests/test_rules.py` checks that the rules give exactly those triples for every committed conversion and four RFC 7950 fixtures. The Python converter remains the one that produces `output/`.
 
 ```bash
 python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \
@@ -412,7 +412,7 @@ The script performs a structural mapping of YANG primitives into equivalent OWL/
 
   * **Monolithic Integration:** Processes all augmented modules in a single run to correctly map URIs to the augmenting module's namespace and expand any groupings within the augment block.
 
-  * **Augment Provenance (v4.7.35+):** Every OWL class and property created by an `augment` statement is stamped with `rdfs:isDefinedBy` and `prov:wasAttributedTo` pointing to the augmenting module's URI. This enables queries such as *"which classes were contributed by ietf-l2-topology augmenting into ietf-network?"* — critical for understanding cross-RFC boundary contributions in multi-layer models.
+  * **Augment Provenance (v4.7.35+):** Every OWL class and property created by an `augment` statement is stamped with `rdfs:isDefinedBy` and `prov:wasAttributedTo` pointing to the augmenting module's URI. A shared property (one named by leaf or list name, e.g. `ex:has_link`, `ex:dest-node`) that only augments define is attributed to every module whose augment uses it, whatever order the augments run in. This enables queries such as *"which classes were contributed by ietf-l2-topology augmenting into ietf-network?"* — critical for understanding cross-RFC boundary contributions in multi-layer models.
 
   * **SHACL Extension:** Any constraints in the augmentation (e.g., `mandatory true`) are added as new SHACL shapes targeting the extended properties.
 

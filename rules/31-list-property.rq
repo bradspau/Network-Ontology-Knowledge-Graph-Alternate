@@ -1,0 +1,19 @@
+# A list below a class is also reached by ex:has_<list>, shared by every list of that name: its domains and
+# ranges are collected (ys:rawDomain / ys:rawRange) and unified in phase 2 (rules/9*.rq).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?prop a owl:ObjectProperty ;
+        rdfs:label ?label ;
+        ys:rawDomain ?parent ;
+        ys:rawRange ?list .
+}
+WHERE {
+  ?n ys:keyword "list" ; ys:name ?name ; ys:classPath ?path ; ys:dataParent ?m .
+  ?m ys:classPath ?parentPath .
+  BIND(IRI(CONCAT(STR(?base), "has_", ?name)) AS ?prop)
+  BIND(CONCAT("has ", ?name) AS ?label)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?parentPath, 2))) AS ?parent)
+  BIND(IRI(CONCAT(STR(?base), SUBSTR(?path, 2))) AS ?list)
+}

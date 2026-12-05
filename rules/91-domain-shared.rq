@@ -1,0 +1,19 @@
+# Phase 2. Several rdfs:domain values would mean their intersection; a property used on several classes gets
+# one generated superclass shared-domain/<prop> as its domain, which each class specialises.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?p rdfs:domain ?sup .
+  ?d rdfs:subClassOf ?sup .
+  ?sup a owl:Class ; rdfs:label ?label ; rdfs:comment ?comment .
+}
+WHERE {
+  { SELECT ?p (COUNT(DISTINCT ?x) AS ?n) WHERE { ?p ys:rawDomain ?x } GROUP BY ?p }
+  FILTER(?n > 1)
+  ?p ys:rawDomain ?d .
+  BIND(STRAFTER(STR(?p), STR(?base)) AS ?local)
+  BIND(IRI(CONCAT(STR(?base), "shared-domain/", ?local)) AS ?sup)
+  BIND(CONCAT(?local, " domain") AS ?label)
+  BIND(CONCAT("Generated superclass of the ", STR(?n), " classes that use ", ?local, "; its single rdfs:domain.") AS ?comment)
+}

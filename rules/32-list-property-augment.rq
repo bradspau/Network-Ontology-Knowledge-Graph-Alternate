@@ -1,0 +1,15 @@
+# ex:has_<list> first created by an augment (no list of that name outside augments) is attributed to the
+# augmenting module, like the classes the augment adds.
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+CONSTRUCT { ?prop rdfs:isDefinedBy ?module ; prov:wasAttributedTo ?module . }
+WHERE {
+  ?n ys:keyword "list" ; ys:name ?name ; ys:dataParent ?m ; ys:augmentModule ?mod .
+  FILTER NOT EXISTS {
+    ?other ys:keyword "list" ; ys:name ?name ; ys:dataParent ?m2 .
+    FILTER NOT EXISTS { ?other ys:augmentModule ?any }
+  }
+  BIND(IRI(CONCAT(STR(?base), "has_", ?name)) AS ?prop)
+  BIND(IRI(CONCAT(STR(?base), "module/", ?mod)) AS ?module)
+}

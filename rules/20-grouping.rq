@@ -1,0 +1,15 @@
+# A top-level grouping is an abstract class (yang4owl.py _process_grouping_definitions).
+PREFIX ys:   <urn:yang4owl:schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?class a owl:Class ;
+         rdfs:label ?name ;
+         rdfs:comment ?generated, ?description .
+}
+WHERE {
+  ?g a ys:Grouping ; ys:topLevel true ; ys:module ?mod ; ys:name ?name .
+  OPTIONAL { ?g ys:description ?description }
+  BIND(IRI(CONCAT(STR(?base), "grouping/", ?mod, "/", ?name)) AS ?class)
+  BIND(CONCAT("Grouping definition: ", ?name) AS ?generated)
+}

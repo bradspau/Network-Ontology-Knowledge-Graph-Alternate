@@ -5,13 +5,14 @@ from declarative rules instead:
 
   1. pyang validates the modules exactly as yang4owl.py does (same staging, features, deviations), and the
      resolved schema tree (i_children) is emitted as a *YANG schema graph*: the YANG schema written as RDF
-     facts (not RDFS), one node per schema node, with the facts a mapping needs (keyword, name, class path,
-     provenance path, effective config, description, status, when, if-feature, ordered-by, the module of
-     the augment that added it). Vocabulary: ys:.
-  2. The SPARQL CONSTRUCT rules in rules/*.rq run over that graph (rdflib) and their results are merged.
+     facts (not RDFS), one node per schema node, with the facts a mapping needs (keyword, name, parent and
+     nearest container / list, class path, provenance path, effective config, description, status, when,
+     if-feature, ordered-by, the module of the augment that added it, the groupings whose nodes it
+     receives), and one node per grouping. Vocabulary: ys:.
+  2. The SPARQL CONSTRUCT rules in rules/*.rq run over that graph (rdflib) in two phases (see run_rules).
 
-Coverage is by slice; the rules cover what COVERED lists, and tests/test_rules.py checks that their
-output is graph-isomorphic to the same triples of yang4owl.py's output for every committed conversion.
+Coverage is by slice; COVERAGE selects the triples the rules cover from a yang4owl.py TBox, and
+tests/test_rules.py checks that the rules produce exactly those for every committed conversion.
 
     python yang4owl_rules.py --yang-root yang --layer all --modules ietf-ni-location.yang \\
         --base-uri http://www.huawei.com/ontology --output rules-out.ttl [--yang-schema-graph yang-schema.ttl]
@@ -24,19 +25,54 @@ from typing import Any, Dict, List, Optional, Set
 
 from rdflib import BNode, Graph, Literal, Namespace
 from rdflib.namespace import RDF, XSD
+from rdflib.plugins.sparql.operators import register_custom_function
 
 from yang4owl import YANGToOWL, extract_module_name, stage_yang_root
 
 YS = Namespace("urn:yang4owl:schema#")
 RULES = Path(__file__).resolve().parent / "rules"
 
-# The slice the rules cover: (keywords of the schema nodes whose subjects they describe, predicates).
-# tests/test_rules.py compares exactly these triples with yang4owl.py's output.
-COVERED = {
-    "class": (("container", "list"),
-              ("rdf:type owl:Class", "rdfs:label", "rdfs:comment", "prov:wasDerivedFrom", "ex:isStateData",
-               "ex:ifFeature", "owl:deprecated", "ex:orderedBy", "rdfs:isDefinedBy", "prov:wasAttributedTo")),
+YSF = Namespace("urn:yang4owl:function#")
+
+# What the rules cover, as a query over a yang4owl.py TBox (?base: the ontology namespace): tests/test_rules.py
+# checks that the rules produce exactly these triples. Each slice widens it.
+COVERAGE = """
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?s ?p ?o WHERE {
+  {   # slice 1: container / list classes; slice 2: their grouping and has_<list> shared-class links
+    ?s prov:wasDerivedFrom ?pv FILTER(REGEX(STR(?pv), "[?](container|list)$"))
+    ?s ?p ?o
+    FILTER(?p IN (rdfs:label, rdfs:comment, prov:wasDerivedFrom, rdfs:isDefinedBy, prov:wasAttributedTo,
+                  owl:deprecated, IRI(CONCAT(STR(?base), "isStateData")), IRI(CONCAT(STR(?base), "ifFeature")),
+                  IRI(CONCAT(STR(?base), "orderedBy")))
+           || (?p = rdf:type && ?o = owl:Class)
+           || (?p = rdfs:subClassOf && (STRSTARTS(STR(?o), CONCAT(STR(?base), "grouping/"))
+                                         || STRSTARTS(STR(?o), CONCAT(STR(?base), "shared-domain/has_"))
+                                         || STRSTARTS(STR(?o), CONCAT(STR(?base), "shared-range/has_")))))
+  } UNION {   # slice 2: grouping classes
+    ?s a owl:Class FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "grouping/")))
+    ?s ?p ?o
+  } UNION {   # slice 2: containment properties <parent>/has<Child>, list properties has_<list>, their shared classes
+    { ?s rdfs:comment "Containment relation" }
+    UNION { ?s a owl:ObjectProperty FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "has_"))) }
+    UNION { ?s a owl:Class FILTER(STRSTARTS(STR(?s), CONCAT(STR(?base), "shared-domain/has_"))
+                                 || STRSTARTS(STR(?s), CONCAT(STR(?base), "shared-range/has_"))) }
+    ?s ?p ?o
+  }
 }
+"""
+
+
+def _has_name(arg):
+    """ysf:hasName(name): yang4owl.py's containment property name, 'has' + each '-'-separated word capitalised
+    (Python str.capitalize: first letter upper, the rest lower)."""
+    return Literal("has" + "".join(w.capitalize() for w in str(arg).split("-")))
+
+
+register_custom_function(YSF.hasName, _has_name, override=True)
 
 DATA = ("container", "list", "leaf", "leaf-list", "anydata", "anyxml", "choice", "case")
 SKIP = ("rpc", "action", "notification", "input", "output")
@@ -60,9 +96,50 @@ class YangSchemaGraphBuilder:
 
     def build(self) -> Graph:
         for key, m in sorted(self.conv.resolver.modules.items()):
+            for grp in m.search("grouping"):
+                n = self._grouping(grp)
+                self.graph.set((n, YS.topLevel, Literal(True)))
+                self.graph.set((n, YS.module, Literal(extract_module_name(key))))
+                d = grp.search_one("description")
+                if d is not None and d.arg:
+                    self.graph.set((n, YS.description, Literal(d.arg)))
+        for key, m in sorted(self.conv.resolver.modules.items()):
             if m.keyword == "module":
-                self._walk(m, None)
+                self._walk(m, None, None)
         return self.graph
+
+    def _grouping(self, grp: Any) -> BNode:
+        n = self._node(grp)
+        if (n, RDF.type, YS.Grouping) not in self.graph:
+            self.graph.add((n, RDF.type, YS.Grouping))
+            self.graph.add((n, YS.name, Literal(grp.arg)))
+            self.graph.add((n, YS.module, Literal(extract_module_name(grp.top.arg))))
+        return n
+
+    def _landing_uses(self, node: Any) -> List[Any]:
+        """The uses whose nodes land on a container / list class: written in it or in a choice / case below
+        it (choice and case are no classes), in an augment that adds nodes there, and the uses nested at the
+        top of their groupings."""
+        found: Dict[int, Any] = {}
+
+        def add(holder: Any) -> None:
+            for u in (s for s in holder.substmts if s.keyword == "uses"):
+                if id(u) not in found:
+                    found[id(u)] = u
+                    g = getattr(u, "i_grouping", None)
+                    if g is not None:
+                        add(g)
+
+        def scan(h: Any) -> None:
+            add(h)
+            for c in getattr(h, "i_children", None) or []:
+                aug = getattr(c, "i_augment", None)
+                if aug is not None:
+                    add(aug)
+                if c.keyword in ("choice", "case"):
+                    scan(c)
+        scan(node)
+        return list(found.values())
 
     def _node(self, stmt: Any) -> BNode:
         if id(stmt) not in self._ids:
@@ -90,7 +167,7 @@ class YangSchemaGraphBuilder:
             n = self.conv._schema_up(n)
         return None
 
-    def _walk(self, parent: Any, parent_node: Optional[BNode]) -> None:
+    def _walk(self, parent: Any, parent_node: Optional[BNode], data_parent: Optional[BNode]) -> None:
         for c in getattr(parent, "i_children", None) or []:
             if c.keyword in SKIP or c.keyword not in DATA:
                 continue
@@ -101,6 +178,8 @@ class YangSchemaGraphBuilder:
             g.add((n, YS.name, Literal(c.arg)))
             if parent_node is not None:
                 g.add((n, YS.parent, parent_node))
+            if data_parent is not None:
+                g.add((n, YS.dataParent, data_parent))     # nearest container / list (choice, case skipped)
             if c.keyword not in ("choice", "case"):
                 g.add((n, YS.classPath, Literal(self.conv._class_path(c))))
                 g.add((n, YS.provPath, Literal(self._prov_path(c))))
@@ -117,16 +196,33 @@ class YangSchemaGraphBuilder:
             mod = self._augment_module(c)
             if mod is not None:
                 g.add((n, YS.augmentModule, Literal(mod)))
-            self._walk(c, n)
+            if c.keyword in ("container", "list"):
+                for u in self._landing_uses(c):
+                    if getattr(u, "i_grouping", None) is not None:
+                        g.add((n, YS.usesGrouping, self._grouping(u.i_grouping)))
+            self._walk(c, n, n if c.keyword in ("container", "list") else data_parent)
 
 
 def run_rules(schema: Graph, base_uri: str) -> Graph:
-    """Run every rules/*.rq CONSTRUCT over the YANG schema graph (?base bound to the ontology namespace)."""
-    out = Graph()
+    """Run the rules over the YANG schema graph (?base bound to the ontology namespace). Phase 1
+    (rules/1*-8*.rq) maps schema nodes; phase 2 (rules/9*.rq) runs over the schema graph plus phase 1's
+    output and finishes what needs all of it (e.g. shared domains). The ys: facts phase 1 hands to phase 2
+    (ys:rawDomain, ...) are dropped from the result."""
     base = Literal(base_uri.rstrip("/") + "/")
-    for rq in sorted(RULES.glob("*.rq")):
+    rules = sorted(RULES.glob("*.rq"))
+    phase1 = Graph()
+    for rq in (r for r in rules if not r.name.startswith("9")):
         for t in schema.query(rq.read_text(encoding="utf-8"), initBindings={"base": base}):
+            phase1.add(t)
+    both = schema + phase1
+    out = Graph()
+    for t in phase1:
+        out.add(t)
+    for rq in (r for r in rules if r.name.startswith("9")):
+        for t in both.query(rq.read_text(encoding="utf-8"), initBindings={"base": base}):
             out.add(t)
+    for t in [t for t in out if str(t[1]).startswith(str(YS))]:
+        out.remove(t)
     return out
 
 
