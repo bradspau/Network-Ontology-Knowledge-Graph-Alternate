@@ -126,7 +126,7 @@ Committed in `output/`; every `.ttl`/`.shacl` pair is reproduced exactly by the 
 
 | Output | Source | Triples (TBox / SHACL) |
 |---|---|---|
-| `ietf-model-python2.*` | all layers + `common/` | 6,986 / 3,474 |
+| `ietf-model-python2.*` | all layers + `common/` | 6,998 / 3,474 |
 | `ietf-network-topology@2018-02-26-python2.*` | RFC 8345 network-topology + imports | 449 / 387 |
 | `ietf-simap-topology-04-python2.*` | SIMAP core topology (draft -04) + imports | 694 / 535 |
 | `ietf-simap-features-01-python2.*` | SIMAP features (draft -01) + imports | 647 / 614 |
@@ -334,7 +334,7 @@ The converter uses [pyang](https://github.com/mbj4668/pyang) to parse and valida
 | 9 | Process imported module bases |
 | 10 | Generate SHACL shapes for `typedef` constraints |
 | 11 | Process `enumeration` types as OWL named individuals |
-| 12 | Resolve pending `leafref` targets (Pass 2, after all classes exist) |
+| 12 | Resolve pending `leafref` targets (Pass 2, after all classes exist): the class of the node pyang resolved the `path` to (read in the grouping's or augment's own context, RFC 7950 §9.9.2), falling back to matching the XPath against the class paths |
 | 13 | Apply custom TBox patches (explicit `ObjectProperty` for cable-to-device links) |
 | 14 | Add RDF-star shortcut properties for upstream connectivity |
 

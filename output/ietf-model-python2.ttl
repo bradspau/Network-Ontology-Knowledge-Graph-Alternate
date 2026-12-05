@@ -5113,7 +5113,7 @@ directly or transitively, are not allowed.""" ;
     rdfs:domain sharedDomain:link-ref ;
     rdfs:isDefinedBy modu:ietf-network-topology,
         modu:ietf-network-topology-state ;
-    rdfs:range nws-net:link ;
+    rdfs:range sharedRange:link-ref ;
     prov:wasAttributedTo modu:ietf-network-topology,
         modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list/nt-s:supporting-link?list/nt-s:link-ref?leaf",
@@ -5280,7 +5280,7 @@ specific L2 termination point.""" ;
     rdfs:domain sharedDomain:member-link-tp ;
     rdfs:isDefinedBy modu:ietf-l2-topology,
         modu:ietf-l2-topology-state ;
-    rdfs:range nw-s-node:termination-point ;
+    rdfs:range nw-node:termination-point ;
     prov:wasAttributedTo modu:ietf-l2-topology,
         modu:ietf-l2-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/l2t-s:l2-termination-point-attributes?container/l2t-s:member-link-tp?leaf-list",
@@ -6233,7 +6233,7 @@ be in a different topology).""" ;
     rdfs:domain sharedDomain:tp-ref ;
     rdfs:isDefinedBy modu:ietf-network-topology,
         modu:ietf-network-topology-state ;
-    rdfs:range nw-s-node:termination-point ;
+    rdfs:range sharedRange:tp-ref ;
     prov:wasAttributedTo modu:ietf-network-topology,
         modu:ietf-network-topology-state ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list/nt-s:supporting-termination-point?list/nt-s:tp-ref?leaf",
@@ -7996,6 +7996,23 @@ pdev:passive-port a owl:Class ;
     prov:wasAttributedTo modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nwi:network-inventory?container/nwi-passive:passive-device?list/nwi-passive:passive-port?list" .
 
+nw-s-node:termination-point a owl:Class ;
+    rdfs:label "termination-point" ;
+    ex:isStateData true ;
+    rdfs:comment """A termination point can terminate a link.
+Depending on the type of topology, a termination point
+could, for example, refer to a port or an interface.""" ;
+    rdfs:isDefinedBy modu:ietf-network-topology-state ;
+    rdfs:subClassOf grpL2t:l2-termination-point-attributes,
+        sharedDomain:has_supporting-termination-point,
+        sharedDomain:tp-id,
+        sharedRange:dest-tp,
+        sharedRange:has_termination-point,
+        sharedRange:source-tp,
+        sharedRange:tp-ref ;
+    prov:wasAttributedTo modu:ietf-network-topology-state ;
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list" .
+
 nw-tp:inventory-mapping-attributes a owl:Class ;
     rdfs:label "inventory-mapping-attributes" ;
     rdfs:comment "Container for inventory mapping attributes of a TP." ;
@@ -8427,6 +8444,10 @@ sharedRange:higher-layer-if a owl:Class ;
     rdfs:label "higher-layer-if range" ;
     rdfs:comment "Generated superclass of the 2 classes that higher-layer-if can point to; its single rdfs:range." .
 
+sharedRange:link-ref a owl:Class ;
+    rdfs:label "link-ref range" ;
+    rdfs:comment "Generated superclass of the 2 classes that link-ref can point to; its single rdfs:range." .
+
 sharedRange:lower-layer-if a owl:Class ;
     rdfs:label "lower-layer-if range" ;
     rdfs:comment "Generated superclass of the 2 classes that lower-layer-if can point to; its single rdfs:range." .
@@ -8442,6 +8463,10 @@ sharedRange:source-node a owl:Class ;
 sharedRange:source-tp a owl:Class ;
     rdfs:label "source-tp range" ;
     rdfs:comment "Generated superclass of the 2 classes that source-tp can point to; its single rdfs:range." .
+
+sharedRange:tp-ref a owl:Class ;
+    rdfs:label "tp-ref range" ;
+    rdfs:comment "Generated superclass of the 2 classes that tp-ref can point to; its single rdfs:range." .
 
 hwTypes:sensor-status a owl:Class ;
     rdfs:label "sensor-status" ;
@@ -8555,22 +8580,6 @@ nws-net:node a owl:Class ;
         sharedRange:source-node ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list" .
 
-nw-node:termination-point a owl:Class ;
-    rdfs:label "termination-point" ;
-    rdfs:comment """A termination point can terminate a link.
-Depending on the type of topology, a termination point
-could, for example, refer to a port or an interface.""" ;
-    rdfs:isDefinedBy modu:ietf-network-topology ;
-    rdfs:subClassOf grpL2t:l2-termination-point-attributes,
-        grpNwiTop:tp-inventory-mapping-attributes,
-        sharedDomain:has_supporting-termination-point,
-        sharedDomain:tp-id,
-        sharedRange:dest-tp,
-        sharedRange:has_termination-point,
-        sharedRange:source-tp ;
-    prov:wasAttributedTo modu:ietf-network-topology ;
-    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list" .
-
 modu:ietf-interfaces ex:importsModule modu:ietf-yang-types ;
     ex:yangNamespace "urn:ietf:params:xml:ns:yang:ietf-interfaces" ;
     ex:yangPrefix "if" ;
@@ -8638,10 +8647,6 @@ sharedDomain:valid-until a owl:Class ;
     rdfs:label "valid-until domain" ;
     rdfs:comment "Generated superclass of the 3 classes that use valid-until; its single rdfs:domain." .
 
-sharedRange:node-ref a owl:Class ;
-    rdfs:label "node-ref range" ;
-    rdfs:comment "Generated superclass of the 3 classes that node-ref can point to; its single rdfs:range." .
-
 sharedRange:parent a owl:Class ;
     rdfs:label "parent range" ;
     rdfs:comment "Generated superclass of the 3 classes that parent can point to; its single rdfs:range." .
@@ -8671,21 +8676,26 @@ cab:child-cable a owl:Class ;
     prov:wasAttributedTo modu:ietf-nwi-passive-inventory ;
     prov:wasDerivedFrom "nwi:network-inventory?container/nwi-passive:cable?list/nwi-passive:child-cable?list" .
 
-nw-s-node:termination-point a owl:Class ;
-    rdfs:label "termination-point" ;
+nws-net:link a owl:Class ;
+    rdfs:label "link" ;
     ex:isStateData true ;
-    rdfs:comment """A termination point can terminate a link.
-Depending on the type of topology, a termination point
-could, for example, refer to a port or an interface.""" ;
+    rdfs:comment """A network link connects a local (source) node and
+a remote (destination) node via a set of the respective
+node's termination points.  It is possible to have several
+links between the same source and destination nodes.
+Likewise, a link could potentially be re-homed between
+termination points.  Therefore, in order to ensure that we
+would always know to distinguish between links, every link
+is identified by a dedicated link identifier.  Note that a
+link models a point-to-point link, not a multipoint link.""" ;
     rdfs:isDefinedBy modu:ietf-network-topology-state ;
-    rdfs:subClassOf grpL2t:l2-termination-point-attributes,
-        sharedDomain:has_supporting-termination-point,
-        sharedDomain:tp-id,
-        sharedRange:dest-tp,
-        sharedRange:has_termination-point,
-        sharedRange:source-tp ;
+    rdfs:subClassOf grpL2t:l2-link-attributes,
+        sharedDomain:has_supporting-link,
+        sharedDomain:link-id,
+        sharedRange:has_link,
+        sharedRange:link-ref ;
     prov:wasAttributedTo modu:ietf-network-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nw-s:node?list/nt-s:termination-point?list" .
+    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list" .
 
 net:node a owl:Class ;
     rdfs:label "node" ;
@@ -8697,8 +8707,26 @@ net:node a owl:Class ;
         sharedDomain:node-id,
         sharedRange:dest-node,
         sharedRange:has_node,
+        sharedRange:node-ref,
         sharedRange:source-node ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list" .
+
+nw-node:termination-point a owl:Class ;
+    rdfs:label "termination-point" ;
+    rdfs:comment """A termination point can terminate a link.
+Depending on the type of topology, a termination point
+could, for example, refer to a port or an interface.""" ;
+    rdfs:isDefinedBy modu:ietf-network-topology ;
+    rdfs:subClassOf grpL2t:l2-termination-point-attributes,
+        grpNwiTop:tp-inventory-mapping-attributes,
+        sharedDomain:has_supporting-termination-point,
+        sharedDomain:tp-id,
+        sharedRange:dest-tp,
+        sharedRange:has_termination-point,
+        sharedRange:source-tp,
+        sharedRange:tp-ref ;
+    prov:wasAttributedTo modu:ietf-network-topology ;
+    prov:wasDerivedFrom "nw:networks?container/nw:network?list/nw:node?list/nt:termination-point?list" .
 
 sharedDomain:device-id a owl:Class ;
     rdfs:label "device-id domain" ;
@@ -8715,6 +8743,10 @@ sharedDomain:node-ref a owl:Class ;
 sharedDomain:revision a owl:Class ;
     rdfs:label "revision domain" ;
     rdfs:comment "Generated superclass of the 4 classes that use revision; its single rdfs:domain." .
+
+sharedRange:node-ref a owl:Class ;
+    rdfs:label "node-ref range" ;
+    rdfs:comment "Generated superclass of the 4 classes that node-ref can point to; its single rdfs:range." .
 
 ieeeDoTy4:protocol-frame-format-type a owl:Class ;
     rdfs:label "protocol-frame-format-type" .
@@ -8796,26 +8828,6 @@ network-topology data model), and layering information.""" ;
         sharedRange:network-ref ;
     prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list" .
 
-nws-net:link a owl:Class ;
-    rdfs:label "link" ;
-    ex:isStateData true ;
-    rdfs:comment """A network link connects a local (source) node and
-a remote (destination) node via a set of the respective
-node's termination points.  It is possible to have several
-links between the same source and destination nodes.
-Likewise, a link could potentially be re-homed between
-termination points.  Therefore, in order to ensure that we
-would always know to distinguish between links, every link
-is identified by a dedicated link identifier.  Note that a
-link models a point-to-point link, not a multipoint link.""" ;
-    rdfs:isDefinedBy modu:ietf-network-topology-state ;
-    rdfs:subClassOf grpL2t:l2-link-attributes,
-        sharedDomain:has_supporting-link,
-        sharedDomain:link-id,
-        sharedRange:has_link ;
-    prov:wasAttributedTo modu:ietf-network-topology-state ;
-    prov:wasDerivedFrom "nw-s:networks?container/nw-s:network?list/nt-s:link?list" .
-
 netNetworks:network a owl:Class ;
     rdfs:label "network" ;
     rdfs:comment """Describes a network.
@@ -8827,7 +8839,8 @@ network-topology data model), and layering information.""" ;
         sharedDomain:has_node,
         sharedDomain:has_supporting-network,
         sharedDomain:network-id,
-        sharedRange:has_network ;
+        sharedRange:has_network,
+        sharedRange:network-ref ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list" .
 
 net:link a owl:Class ;
@@ -8846,7 +8859,8 @@ link models a point-to-point link, not a multipoint link.""" ;
         grpNwiTop:link-inventory-mapping-attributes,
         sharedDomain:has_supporting-link,
         sharedDomain:link-id,
-        sharedRange:has_link ;
+        sharedRange:has_link,
+        sharedRange:link-ref ;
     prov:wasAttributedTo modu:ietf-network-topology ;
     prov:wasDerivedFrom "nw:networks?container/nw:network?list/nt:link?list" .
 
@@ -8873,10 +8887,6 @@ the RFC itself for full legal notices.""" ;
 sharedDomain:device-type a owl:Class ;
     rdfs:label "device-type domain" ;
     rdfs:comment "Generated superclass of the 5 classes that use device-type; its single rdfs:domain." .
-
-sharedRange:network-ref a owl:Class ;
-    rdfs:label "network-ref range" ;
-    rdfs:comment "Generated superclass of the 5 classes that network-ref can point to; its single rdfs:range." .
 
 grpNwi:basic-common-entity-attributes a owl:Class ;
     rdfs:label "basic-common-entity-attributes" ;
@@ -8973,6 +8983,10 @@ sharedDomain:flags a owl:Class ;
 sharedDomain:id a owl:Class ;
     rdfs:label "id domain" ;
     rdfs:comment "Generated superclass of the 6 classes that use id; its single rdfs:domain." .
+
+sharedRange:network-ref a owl:Class ;
+    rdfs:label "network-ref range" ;
+    rdfs:comment "Generated superclass of the 6 classes that network-ref can point to; its single rdfs:range." .
 
 ietfIn5:oper-status a owl:Class ;
     rdfs:label "oper-status" ;

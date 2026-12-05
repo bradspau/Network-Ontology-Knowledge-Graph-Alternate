@@ -1266,6 +1266,8 @@ class YANGToOWL:
         self.identityref_resolved_count = 0
         self.prov_paths: Dict[str, str] = {}
         self.pending_leafrefs: List[List[Any]] = []
+        # (property, domain class) of a leafref leaf -> the class path of the node pyang resolved its path to
+        self.leafref_ptr_class: Dict[Tuple[URIRef, Optional[URIRef]], str] = {}
         self.deferred_augments: List[Tuple[str, Any]] = []
         self._augment_created: Set[URIRef] = set()   # subjects an augment created (see _process_augment)
         self._used_auto_prefixes: Set[str] = set()
@@ -2707,6 +2709,13 @@ SELECT $this WHERE {{
         elif self.leafref_resolver.is_leafref(resolved_type_stmt):
             # Defer to Pass 2 for leafrefs
             leafref_pending = [uri, resolved_type_stmt, full_path, parent_uri, prop_name]
+            ptr = getattr(stmt, 'i_leafref_ptr', None)       # pyang: (target leaf, pos), set on the leaf
+            if ptr and ptr[0] is not None:
+                up = self._schema_up(ptr[0])
+                while up is not None and up.keyword in ('choice', 'case'):
+                    up = self._schema_up(up)
+                if up is not None and up.keyword not in ('module', 'submodule'):
+                    self.leafref_ptr_class[(uri, parent_uri)] = self._class_path(up)
             self.pending_leafrefs.append(leafref_pending)
             range_uri = None 
 
@@ -3757,7 +3766,15 @@ SELECT $this WHERE {{
             if full_prov: self.graph.add((uri, PROV.wasDerivedFrom, Literal(full_prov)))
             if parent_uri: self.graph.add((uri, RDFS.domain, parent_uri))
             
-            resolution_result = self.leafref_resolver.resolve_leafref_target(leafref_type, context_path)
+            # pyang's resolved target (RFC 7950 9.9.2: the path is read in the grouping's / augment's own
+            # context) first; the manual XPath matcher only when pyang gave none or its class is unknown.
+            resolution_result = None
+            ptr_path = self.leafref_ptr_class.get((uri, parent_uri))
+            xpath = self.leafref_resolver.extract_xpath_path(leafref_type)
+            if ptr_path in self.class_paths and xpath:
+                resolution_result = (ptr_path, self.class_paths[ptr_path], xpath)
+            if resolution_result is None:
+                resolution_result = self.leafref_resolver.resolve_leafref_target(leafref_type, context_path)
             if resolution_result:
                 matched_path, target_class_uri, xpath_path = resolution_result
                 
