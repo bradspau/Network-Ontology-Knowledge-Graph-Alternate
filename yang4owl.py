@@ -3284,7 +3284,11 @@ SELECT $this WHERE {{
         for x in getattr(stmt, 'substmts', []) or []:
             if isinstance(getattr(x, 'keyword', None), tuple):
                 pfx, name = x.keyword
-                mod = self._get_target_module_from_prefix(x, pfx)
+                # pyang resolved the prefix in the module the statement is written in (i_extension); a copy
+                # from a grouping would otherwise resolve it in the using module
+                ext = getattr(x, 'i_extension', None)
+                mod = (extract_module_name(ext.i_module.i_modulename) if ext is not None
+                       else self._get_target_module_from_prefix(x, pfx))
                 g.add((subject, self.ex.yangExtension, Literal(f"{mod}:{name}" + (f" {x.arg}" if x.arg else ""))))
 
     def _register_submodules(self) -> None:
